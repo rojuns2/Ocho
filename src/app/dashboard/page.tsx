@@ -1,29 +1,37 @@
-"use client";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { supabaseServer } from "@/lib/supabase/server";
+import styles from "./dashboard.module.css";
 
-import { useRouter } from "next/navigation";
+export default async function DashboardPage() {
+  const supabase = await supabaseServer();
 
-export default function DashboardPage() {
-  const router = useRouter();
+  const { data: auth, error: authErr } = await supabase.auth.getUser();
+  if (authErr || !auth.user) redirect("/");
+
+  const { data: me, error: meErr } = await supabase
+    .from("profiles")
+    .select("role, first_name, last_name")
+    .eq("id", auth.user.id)
+    .single();
+
+  if (meErr || !me) redirect("/");
+
+  const isManager = me.role === "manager";
+  const fullName = `${me.first_name} ${me.last_name}`;
 
   return (
-    <main style={{ padding: 32 }}>
-      <h1>Dashboard</h1>
-      <p>You are logged in.</p>
+    <main className={styles.container}>
+      <h1 className={styles.title}>The Workshop Remodeling</h1>
+      <p className={styles.welcome}>Welcome, {fullName}</p>
 
-      <div style={{ marginTop: 24 }}>
-        <button
-          onClick={() => router.push("/dashboard/users")}
-          style={{
-            backgroundColor: "black",
-            color: "white",
-            padding: "10px 16px",
-            border: "none",
-            cursor: "pointer",
-          }}
-        >
-          Create User
-        </button>
-      </div>
+      {isManager && (
+        <div className={styles.actions}>
+          <Link href="/dashboard/users" className={styles.button}>
+            Create User
+          </Link>
+        </div>
+      )}
     </main>
   );
 }
