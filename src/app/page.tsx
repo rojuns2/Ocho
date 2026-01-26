@@ -4,7 +4,7 @@ import { useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
 
-export default function LoginPage() {
+export default function Home() {
   const supabase = supabaseBrowser();
   const router = useRouter();
 
@@ -29,6 +29,7 @@ export default function LoginPage() {
       return;
     }
 
+    // later this should go to /dashboard
     router.push("/");
   };
 
