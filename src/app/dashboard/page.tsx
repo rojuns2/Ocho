@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { supabaseServer } from "@/lib/supabase/server";
 import styles from "./dashboard.module.css";
+import LogoutButton from "./logout-button";
 
 export default async function DashboardPage() {
   const supabase = await supabaseServer();
@@ -32,6 +33,10 @@ export default async function DashboardPage() {
           </Link>
         </div>
       )}
+   
+      <div className={styles.logout}>
+        <LogoutButton />
+      </div>
     </main>
   );
 }
