@@ -29,13 +29,12 @@ export default function Home() {
       return;
     }
 
-    // later this should go to /dashboard
-    router.push("/");
+    router.push("/dashboard");
   };
 
   return (
     <main style={{ maxWidth: 400, margin: "80px auto", padding: 24 }}>
-      <h1>Login</h1>
+      <h1>Ocho ERP Login</h1>
 
       <form onSubmit={handleLogin}>
         <div style={{ marginBottom: 12 }}>
