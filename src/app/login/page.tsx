@@ -1,33 +1,76 @@
 "use client";
 
 import { useState } from "react";
-import { supabaseBrowser } from "../../lib/supabase/client";
+import { supabaseBrowser } from "@/lib/supabase/client";
+import { useRouter } from "next/navigation";
 
 export default function LoginPage() {
   const supabase = supabaseBrowser();
-  const [email, setEmail] = useState("");
+  const router = useRouter();
 
-  const signIn = async () => {
-    const { error } = await supabase.auth.signInWithOtp({
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    setError(null);
+
+    const { error } = await supabase.auth.signInWithPassword({
       email,
-      options: { emailRedirectTo: `${location.origin}/auth/callback` },
+      password,
     });
-    if (error) alert(error.message);
-    else alert("Check your email for the login link.");
+
+    if (error) {
+      setError(error.message);
+      setLoading(false);
+      return;
+    }
+
+    router.push("/");
   };
 
   return (
-    <main style={{ padding: 24, maxWidth: 420 }}>
+    <main style={{ maxWidth: 400, margin: "80px auto", padding: 24 }}>
       <h1>Login</h1>
-      <input
-        value={email}
-        onChange={(e) => setEmail(e.target.value)}
-        placeholder="you@email.com"
-        style={{ width: "100%", padding: 10, marginTop: 12 }}
-      />
-      <button onClick={signIn} style={{ marginTop: 12, padding: 10 }}>
-        Send magic link
-      </button>
+
+      <form onSubmit={handleLogin}>
+        <div style={{ marginBottom: 12 }}>
+          <label>Email</label>
+          <input
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+            style={{ width: "100%", padding: 8 }}
+          />
+        </div>
+
+        <div style={{ marginBottom: 12 }}>
+          <label>Password</label>
+          <input
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+            style={{ width: "100%", padding: 8 }}
+          />
+        </div>
+
+        {error && (
+          <p style={{ color: "red", marginBottom: 12 }}>{error}</p>
+        )}
+
+        <button
+          type="submit"
+          disabled={loading}
+          style={{ width: "100%", padding: 10 }}
+        >
+          {loading ? "Logging in..." : "Login"}
+        </button>
+      </form>
     </main>
   );
 }
