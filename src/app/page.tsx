@@ -36,7 +36,7 @@ export default function Home() {
 
   return (
     <main style={{ maxWidth: 400, margin: "80px auto", padding: 24 }}>
-      <h1>Ocho ERP Login</h1>
+      <h1>The Workshop Remodeling</h1>
 
       <form onSubmit={handleLogin}>
         <div style={{ marginBottom: 12 }}>
@@ -68,7 +68,14 @@ export default function Home() {
         <button
           type="submit"
           disabled={loading}
-          style={{ width: "100%", padding: 10 }}
+            style={{
+              width: "100%",
+              padding: 10,
+              backgroundColor: "black",
+              color: "white",
+              border: "none",
+              cursor: "pointer",
+           }}
         >
           {loading ? "Logging in..." : "Login"}
         </button>
