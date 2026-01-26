@@ -25,18 +25,19 @@ export default async function DashboardPage() {
     <main className={styles.container}>
       <h1 className={styles.title}>The Workshop Remodeling</h1>
       <p className={styles.welcome}>Welcome, {fullName}</p>
+      
+      <div className={styles.logout}>
+        <LogoutButton />
+      </div>
 
       {isManager && (
         <div className={styles.actions}>
           <Link href="/dashboard/users" className={styles.button}>
-            Create User
+            Add New Employee
           </Link>
         </div>
       )}
    
-      <div className={styles.logout}>
-        <LogoutButton />
-      </div>
     </main>
   );
 }
