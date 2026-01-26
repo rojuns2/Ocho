@@ -67,7 +67,18 @@ export async function POST(req: Request) {
     );
   }
 
-  // Create profile row
+  // ✅ Update Auth user metadata + display name (+ phone if provided)
+  await admin.auth.admin.updateUserById(created.user.id, {
+    user_metadata: {
+      display_name: `${first_name} ${last_name}`,
+      first_name,
+      last_name,
+      phone: phone || null,
+    },
+    ...(phone ? { phone } : {}),
+  });
+
+  // Create profile row (source of truth for app)
   const { error: profileErr } = await supabase.from("profiles").insert({
     id: created.user.id,
     first_name,
