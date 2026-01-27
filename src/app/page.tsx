@@ -69,61 +69,63 @@ export default function Home() {
   };
 
   return (
-    <main className={styles.page}>
-      <header className={styles.appHeader}>The Workshop Remodeling</header>
+<main className={styles.page}>
+  <div className={styles.stack}>
+    <header className={styles.appHeader}>The Workshop Remodeling</header>
 
-      <div className={styles.card}>
-        <div className={styles.header}>
-          <h1 className={styles.title}>Sign In</h1>
-          <p className={styles.subtitle}>
-            Enter your credentials to access your account
-          </p>
-        </div>
-
-        <form onSubmit={handleLogin} className={styles.form}>
-          <div className={styles.field}>
-            <label className={styles.label}>Email</label>
-            <div className={styles.inputWrap}>
-              <MailIcon />
-              <input
-                className={styles.input}
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@example.com"
-                autoComplete="email"
-                required
-              />
-            </div>
-          </div>
-
-          <div className={styles.field}>
-            <label className={styles.label}>Password</label>
-            <div className={styles.inputWrap}>
-              <LockIcon />
-              <input
-                className={styles.input}
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                autoComplete="current-password"
-                required
-              />
-            </div>
-          </div>
-
-          {error && <p className={styles.error}>{error}</p>}
-
-          <button className={styles.button} type="submit" disabled={loading}>
-            {loading ? "Signing in..." : "Sign In"}
-          </button>
-        </form>
+    <div className={styles.card}>
+      <div className={styles.header}>
+        <h1 className={styles.title}>Sign In</h1>
+        <p className={styles.subtitle}>
+          Enter your credentials to access your account
+        </p>
       </div>
 
-      <footer className={styles.footer}>
-        © {new Date().getFullYear()} Ocho Software · Made by Techno Indy
-      </footer>
-    </main>
+      <form onSubmit={handleLogin} className={styles.form}>
+        <div className={styles.field}>
+          <label className={styles.label}>Email</label>
+          <div className={styles.inputWrap}>
+            <MailIcon />
+            <input
+              className={styles.input}
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="you@example.com"
+              autoComplete="email"
+              required
+            />
+          </div>
+        </div>
+
+        <div className={styles.field}>
+          <label className={styles.label}>Password</label>
+          <div className={styles.inputWrap}>
+            <LockIcon />
+            <input
+              className={styles.input}
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="••••••••"
+              autoComplete="current-password"
+              required
+            />
+          </div>
+        </div>
+
+        {error && <p className={styles.error}>{error}</p>}
+
+        <button className={styles.button} type="submit" disabled={loading}>
+          {loading ? "Signing in..." : "Sign In"}
+        </button>
+      </form>
+    </div>
+
+    <footer className={styles.footer}>
+      © {new Date().getFullYear()} Ocho Software · Made by Techno Indy
+    </footer>
+  </div>
+</main>
   );
 }
