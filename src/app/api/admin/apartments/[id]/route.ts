@@ -26,9 +26,10 @@ async function requireManager(supabase: any) {
   return { ok: true as const };
 }
 
-function getIdFromUrl(req: Request) {
-  const path = new URL(req.url).pathname.replace(/\/$/, "");
-  const parts = path.split("/");
+function getId(req: Request) {
+  // /api/admin/apartments/<id>
+  const url = new URL(req.url);
+  const parts = url.pathname.replace(/\/$/, "").split("/");
   return parts[parts.length - 1];
 }
 
@@ -38,21 +39,19 @@ export async function GET(req: Request) {
   const guard = await requireManager(supabase);
   if (!guard.ok) return guard.res;
 
-  const id = getIdFromUrl(req);
-  if (!id) return NextResponse.json({ error: "Missing apartment id" }, { status: 400 });
+  const id = getId(req);
+  if (!id || id === "undefined") {
+    return NextResponse.json({ error: "Missing apartment id" }, { status: 400 });
+  }
 
   const { data, error } = await supabase
     .from("apartment_complexes")
     .select("id, name, created_at")
     .eq("id", id)
-    .single();
+    .maybeSingle();
 
-  if (error || !data) {
-    return NextResponse.json(
-      { error: error?.message ?? "Apartment not found" },
-      { status: 404 }
-    );
-  }
+  if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+  if (!data) return NextResponse.json({ error: "Apartment not found" }, { status: 404 });
 
   return NextResponse.json({ apartment: data });
 }
@@ -63,23 +62,24 @@ export async function PATCH(req: Request) {
   const guard = await requireManager(supabase);
   if (!guard.ok) return guard.res;
 
-  const id = getIdFromUrl(req);
-  if (!id) return NextResponse.json({ error: "Missing apartment id" }, { status: 400 });
+  const id = getId(req);
+  if (!id || id === "undefined") {
+    return NextResponse.json({ error: "Missing apartment id" }, { status: 400 });
+  }
 
   const body = await req.json();
   const name = String(body?.name ?? "").trim();
-
   if (!name) return NextResponse.json({ error: "name is required" }, { status: 400 });
 
-  // ✅ return updated row so we KNOW it saved
   const { data, error } = await supabase
     .from("apartment_complexes")
     .update({ name })
     .eq("id", id)
     .select("id, name, created_at")
-    .single();
+    .maybeSingle();
 
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+  if (!data) return NextResponse.json({ error: "Apartment not found" }, { status: 404 });
 
   return NextResponse.json({ ok: true, apartment: data });
 }
@@ -90,8 +90,10 @@ export async function DELETE(req: Request) {
   const guard = await requireManager(supabase);
   if (!guard.ok) return guard.res;
 
-  const id = getIdFromUrl(req);
-  if (!id) return NextResponse.json({ error: "Missing apartment id" }, { status: 400 });
+  const id = getId(req);
+  if (!id || id === "undefined") {
+    return NextResponse.json({ error: "Missing apartment id" }, { status: 400 });
+  }
 
   const { error } = await supabase.from("apartment_complexes").delete().eq("id", id);
 
