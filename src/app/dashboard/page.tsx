@@ -46,6 +46,10 @@ export default async function DashboardPage() {
       {/* ✅ Manager-only admin actions */}
       {isManager && (
         <div className={styles.actions}>
+          <Link href="/dashboard/jobs" className={styles.button}>
+            Jobs
+          </Link>
+
           <Link href="/dashboard/users" className={styles.button}>
             Add New Employee
           </Link>
