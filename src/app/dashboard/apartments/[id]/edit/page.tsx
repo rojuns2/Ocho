@@ -15,6 +15,13 @@ export default function EditApartmentClient({ id }: { id: string }) {
 
   // load apartment
   useEffect(() => {
+    // ✅ Guard: never call API with undefined/empty id
+    if (!id || id === "undefined") {
+      setErr("Missing apartment id in route.");
+      setLoading(false);
+      return;
+    }
+
     const run = async () => {
       setLoading(true);
       setErr(null);
@@ -26,7 +33,10 @@ export default function EditApartmentClient({ id }: { id: string }) {
         if (!contentType.includes("application/json")) {
           const text = await res.text();
           throw new Error(
-            `API did not return JSON. Status ${res.status}. Got: ${text.slice(0, 80)}...`
+            `API did not return JSON. Status ${res.status}. Got: ${text.slice(
+              0,
+              80
+            )}...`
           );
         }
 
@@ -53,6 +63,13 @@ export default function EditApartmentClient({ id }: { id: string }) {
     setSaving(true);
     setErr(null);
 
+    // ✅ Guard here too
+    if (!id || id === "undefined") {
+      setErr("Missing apartment id in route.");
+      setSaving(false);
+      return;
+    }
+
     try {
       const res = await fetch(`/api/admin/apartments/${id}`, {
         method: "PATCH",
@@ -64,7 +81,10 @@ export default function EditApartmentClient({ id }: { id: string }) {
       if (!contentType.includes("application/json")) {
         const text = await res.text();
         throw new Error(
-          `API did not return JSON. Status ${res.status}. Got: ${text.slice(0, 80)}...`
+          `API did not return JSON. Status ${res.status}. Got: ${text.slice(
+            0,
+            80
+          )}...`
         );
       }
 
