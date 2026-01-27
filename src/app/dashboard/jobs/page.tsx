@@ -17,8 +17,9 @@ export default async function JobsDashboardPage() {
       <p className={styles.subTitle}>Choose a view</p>
 
       <div className={styles.grid}>
-        <Link href="/dashboard/jobs/current" className={styles.cardBtn}>
-          Current Jobs
+        {/* 🔁 RENAMED */}
+        <Link href="/dashboard/jobs/assign" className={styles.cardBtn}>
+          Assign Jobs
         </Link>
 
         <Link href="/dashboard/jobs/pending-approval" className={styles.cardBtn}>

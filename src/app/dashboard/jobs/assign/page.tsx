@@ -13,7 +13,7 @@ export default async function CurrentJobsPage() {
         </Link>
       </div>
 
-      <h1 className={styles.title}>Current Jobs</h1>
+      <h1 className={styles.title}>Assign Jobs</h1>
       <p className={styles.subTitle}>Blank page for now.</p>
     </main>
   );
