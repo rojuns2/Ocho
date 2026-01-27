@@ -1,38 +1,64 @@
-import Link from "next/link";
-import styles from "./jobs.module.css";
-import { requireManager } from "@/lib/auth/requireManager";
+.container {
+  max-width: 900px;
+  margin: 40px auto;
+  padding: 16px;
+}
 
-export default async function JobsDashboardPage() {
-  await requireManager();
+.topRow {
+  margin-bottom: 14px;
+}
 
-  return (
-    <main className={styles.container}>
-      <div className={styles.topRow}>
-        <Link href="/dashboard" className={styles.secondaryBtn}>
-          ← Back
-        </Link>
-      </div>
+.title {
+  font-size: 38px;
+  font-weight: 900;
+  margin: 0;
+}
 
-      <h1 className={styles.title}>Jobs</h1>
-      <p className={styles.subTitle}>Choose a view</p>
+.subTitle {
+  margin: 6px 0 18px;
+  color: #6b7280;
+}
 
-      <div className={styles.grid}>
-        <Link href="/dashboard/jobs/current" className={styles.cardBtn}>
-          Current Jobs
-        </Link>
+.secondaryBtn {
+  display: inline-block;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid #e5e7eb;
+  background: white;
+  text-decoration: none;
+  color: black;
+  font-weight: 700;
+}
 
-        <Link href="/dashboard/jobs/pending-approval" className={styles.cardBtn}>
-          Pending Approval
-        </Link>
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 10px;
+}
 
-        <Link href="/dashboard/jobs/review-submissions" className={styles.cardBtn}>
-          Review Submissions
-        </Link>
+.cardBtn {
+  display: block;
+  padding: 18px 16px;
+  border-radius: 14px;
+  border: 1px solid #e5e7eb;
+  background: white;
+  text-decoration: none;
+  color: black;
+  font-weight: 900;
+  text-align: center;
+}
 
-        <Link href="/dashboard/jobs/all" className={styles.cardBtn}>
-          All Jobs
-        </Link>
-      </div>
-    </main>
-  );
+.cardBtn:hover {
+  border-color: #cbd5e1;
+}
+
+@media (max-width: 640px) {
+  .title {
+    font-size: 30px;
+  }
+
+  .grid {
+    grid-template-columns: 1fr;
+  }
 }
