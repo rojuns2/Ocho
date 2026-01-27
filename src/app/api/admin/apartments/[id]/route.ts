@@ -1,103 +1,124 @@
 import { NextResponse } from "next/server";
 import { supabaseServer } from "@/lib/supabase/server";
 
-async function requireManager(supabase: any) {
+type Role = "manager" | "employee";
+
+async function requireManager(supabase: Awaited<ReturnType<typeof supabaseServer>>) {
+  // must be logged in
   const { data: authData, error: authErr } = await supabase.auth.getUser();
   if (authErr || !authData.user) {
-    return {
-      ok: false as const,
-      res: NextResponse.json({ error: "Unauthorized" }, { status: 401 }),
-    };
+    return { ok: false as const, res: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) };
   }
 
+  // must be manager
   const { data: me, error: meErr } = await supabase
     .from("profiles")
     .select("role")
     .eq("id", authData.user.id)
     .single();
 
-  if (meErr || me?.role !== "manager") {
-    return {
-      ok: false as const,
-      res: NextResponse.json({ error: "Forbidden" }, { status: 403 }),
-    };
+  if (meErr || (me?.role as Role) !== "manager") {
+    return { ok: false as const, res: NextResponse.json({ error: "Forbidden" }, { status: 403 }) };
   }
 
-  return { ok: true as const };
+  return { ok: true as const, userId: authData.user.id };
 }
 
-function getId(req: Request) {
-  // /api/admin/apartments/<id>
-  const url = new URL(req.url);
-  const parts = url.pathname.replace(/\/$/, "").split("/");
-  return parts[parts.length - 1];
-}
-
-export async function GET(req: Request) {
+/**
+ * GET /api/admin/apartments/:id
+ */
+export async function GET(_req: Request, { params }: { params: { id: string } }) {
   const supabase = await supabaseServer();
 
   const guard = await requireManager(supabase);
   if (!guard.ok) return guard.res;
 
-  const id = getId(req);
+  const id = String(params?.id ?? "").trim();
   if (!id || id === "undefined") {
     return NextResponse.json({ error: "Missing apartment id" }, { status: 400 });
   }
 
   const { data, error } = await supabase
     .from("apartment_complexes")
-    .select("id, name, created_at")
+    .select("*")
     .eq("id", id)
-    .maybeSingle();
+    .single();
 
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
-  if (!data) return NextResponse.json({ error: "Apartment not found" }, { status: 404 });
+  if (!data) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
   return NextResponse.json({ apartment: data });
 }
 
-export async function PATCH(req: Request) {
+/**
+ * PUT /api/admin/apartments/:id
+ * Body: { name?: string, ...any other editable fields }
+ */
+export async function PUT(req: Request, { params }: { params: { id: string } }) {
   const supabase = await supabaseServer();
 
   const guard = await requireManager(supabase);
   if (!guard.ok) return guard.res;
 
-  const id = getId(req);
+  const id = String(params?.id ?? "").trim();
   if (!id || id === "undefined") {
     return NextResponse.json({ error: "Missing apartment id" }, { status: 400 });
   }
 
-  const body = await req.json();
-  const name = String(body?.name ?? "").trim();
-  if (!name) return NextResponse.json({ error: "name is required" }, { status: 400 });
+  const body = await req.json().catch(() => ({}));
+  const name = body?.name != null ? String(body.name).trim() : undefined;
+
+  // Update only fields you want to allow
+  const update: Record<string, any> = {};
+  if (typeof name === "string") update.name = name;
+
+  if (Object.keys(update).length === 0) {
+    return NextResponse.json({ error: "No valid fields to update" }, { status: 400 });
+  }
 
   const { data, error } = await supabase
     .from("apartment_complexes")
-    .update({ name })
+    .update(update)
     .eq("id", id)
-    .select("id, name, created_at")
-    .maybeSingle();
+    .select("*")
+    .single();
 
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
-  if (!data) return NextResponse.json({ error: "Apartment not found" }, { status: 404 });
+  if (!data) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
   return NextResponse.json({ ok: true, apartment: data });
 }
 
-export async function DELETE(req: Request) {
+/**
+ * DELETE /api/admin/apartments/:id
+ * IMPORTANT: .select("id") forces Supabase to return deleted rows.
+ * If 0 rows deleted -> data will be [] and we return 404 (instead of pretending success).
+ */
+export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
   const supabase = await supabaseServer();
 
   const guard = await requireManager(supabase);
   if (!guard.ok) return guard.res;
 
-  const id = getId(req);
+  const id = String(params?.id ?? "").trim();
   if (!id || id === "undefined") {
     return NextResponse.json({ error: "Missing apartment id" }, { status: 400 });
   }
 
-  const { error } = await supabase.from("apartment_complexes").delete().eq("id", id);
+  const { data, error } = await supabase
+    .from("apartment_complexes")
+    .delete()
+    .eq("id", id)
+    .select("id"); // ✅ CRITICAL: lets us detect "deleted 0 rows"
 
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
 
-  return NextResponse.json({ ok: true });
+  if (!data || data.length === 0) {
+    return NextResponse.json(
+      { error: "Apartment not found (nothing deleted)" },
+      { status: 404 }
+    );
+  }
+
+  return NextResponse.json({ ok: true, deleted_id: data[0].id });
 }
