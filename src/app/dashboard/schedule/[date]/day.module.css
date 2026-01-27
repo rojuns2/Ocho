@@ -190,6 +190,15 @@
   background: #fff;
 }
 
+.fileInput {
+  width: 100%;
+  margin-top: 6px;
+  padding: 10px;
+  border-radius: 10px;
+  border: 1px solid #e5e7eb;
+  background: #fff;
+}
+
 /* Mobile */
 @media (max-width: 640px) {
   .h1 {
@@ -204,3 +213,5 @@
     max-width: 100%;
   }
 }
+
+

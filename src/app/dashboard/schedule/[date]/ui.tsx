@@ -26,14 +26,11 @@ function isToday(dateStr: string) {
 
 type ComplexRow = { id: string; name: string };
 type UnitRow = { id: string; unit_number: string | number };
-
 type Option = { value: string; label: string };
 
 export default function DayView({ date }: { date: string }) {
   const router = useRouter();
   const today = useMemo(() => isToday(date), [date]);
-
-  const [showSubmit, setShowSubmit] = useState(false);
 
   // Complex dropdown
   const [complexOptions, setComplexOptions] = useState<Option[]>([
@@ -55,10 +52,14 @@ export default function DayView({ date }: { date: string }) {
   const [jobDescription, setJobDescription] = useState("");
   const [notes, setNotes] = useState("");
 
+  // Photo state (local only for now)
+  const [beforePhoto, setBeforePhoto] = useState<File | null>(null);
+  const [afterPhoto, setAfterPhoto] = useState<File | null>(null);
+
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
 
-  // Load apartment complexes from DB
+  // Load apartment complexes
   useEffect(() => {
     let cancelled = false;
 
@@ -122,10 +123,7 @@ export default function DayView({ date }: { date: string }) {
         const rows: UnitRow[] = payload?.units ?? [];
         const opts: Option[] = [
           { value: "", label: "Select unit" },
-          ...rows.map((u) => ({
-            value: u.id,
-            label: String(u.unit_number),
-          })),
+          ...rows.map((u) => ({ value: u.id, label: String(u.unit_number) })),
         ];
 
         if (!cancelled) setUnitOptions(opts);
@@ -139,7 +137,6 @@ export default function DayView({ date }: { date: string }) {
       }
     }
 
-    // reset units when complex changes
     setUnit("");
     setUnitsErr(null);
 
@@ -155,6 +152,15 @@ export default function DayView({ date }: { date: string }) {
     };
   }, [complex]);
 
+  const resetForm = () => {
+    setComplex("");
+    setUnit("");
+    setJobDescription("");
+    setNotes("");
+    setBeforePhoto(null);
+    setAfterPhoto(null);
+  };
+
   const submitJob = async (e: React.FormEvent) => {
     e.preventDefault();
     setMsg(null);
@@ -163,16 +169,23 @@ export default function DayView({ date }: { date: string }) {
     if (!unit) return setMsg("Please select a unit.");
     if (!jobDescription.trim()) return setMsg("Job Description is required.");
 
-    setSaving(true);
-    await new Promise((r) => setTimeout(r, 500));
-    setSaving(false);
+    // If you want to require photos now, uncomment:
+    // if (!beforePhoto) return setMsg("Before photo is required.");
+    // if (!afterPhoto) return setMsg("After photo is required.");
 
-    setShowSubmit(false);
-    setComplex("");
-    setUnit("");
-    setJobDescription("");
-    setNotes("");
-    setMsg("Job submitted.");
+    setSaving(true);
+
+    try {
+      // Placeholder - we will save to DB + upload photos next
+      await new Promise((r) => setTimeout(r, 500));
+
+      setMsg("Job submitted (not saved yet).");
+      resetForm();
+    } catch (e: any) {
+      setMsg(e?.message ?? "Failed to submit job.");
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -188,123 +201,134 @@ export default function DayView({ date }: { date: string }) {
         {today && <span className={styles.badgeToday}>Today</span>}
       </p>
 
-      <div className={styles.primaryActionWrap}>
-        <button
-          className={styles.primaryBtn}
-          onClick={() => {
-            setMsg(null);
-            setShowSubmit((v) => !v);
-          }}
-        >
-          Submit Job
-        </button>
-      </div>
+      <div className={styles.formWrap}>
+        <h2 className={styles.formTitle}>Submit Completed Job</h2>
+        <p className={styles.formSubtitle}>Document your work with details.</p>
 
-      {showSubmit ? (
-        <div className={styles.formWrap}>
-          <h2 className={styles.formTitle}>Submit Completed Job</h2>
-          <p className={styles.formSubtitle}>Document your work with details.</p>
+        <form onSubmit={submitJob}>
+          <div className={styles.card}>
+            <div className={styles.cardTitle}>Job Location</div>
 
-          <form onSubmit={submitJob}>
-            <div className={styles.card}>
-              <div className={styles.cardTitle}>Job Location</div>
+            {complexErr && <p className={styles.messageErr}>{complexErr}</p>}
+            {unitsErr && <p className={styles.messageErr}>{unitsErr}</p>}
 
-              {complexErr && <p className={styles.messageErr}>{complexErr}</p>}
-              {unitsErr && <p className={styles.messageErr}>{unitsErr}</p>}
+            <div className={styles.grid}>
+              <div>
+                <label className={styles.label}>Apartment Complex</label>
+                <select
+                  className={styles.select}
+                  value={complex}
+                  onChange={(e) => setComplex(e.target.value)}
+                  disabled={complexLoading}
+                >
+                  {complexOptions.map((o) => (
+                    <option key={o.value || o.label} value={o.value}>
+                      {o.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-              <div className={styles.grid}>
-                <div>
-                  <label className={styles.label}>Apartment Complex</label>
-                  <select
-                    className={styles.select}
-                    value={complex}
-                    onChange={(e) => setComplex(e.target.value)}
-                    disabled={complexLoading}
-                  >
-                    {complexOptions.map((o) => (
-                      <option key={o.value || o.label} value={o.value}>
-                        {o.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className={styles.label}>Unit</label>
-                  <select
-                    className={`${styles.select} ${
-                      !complex ? styles.selectDisabled : ""
-                    }`}
-                    value={unit}
-                    onChange={(e) => setUnit(e.target.value)}
-                    disabled={!complex || unitsLoading}
-                  >
-                    {unitOptions.map((o) => (
-                      <option key={o.value || o.label} value={o.value}>
-                        {o.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+              <div>
+                <label className={styles.label}>Unit</label>
+                <select
+                  className={`${styles.select} ${
+                    !complex ? styles.selectDisabled : ""
+                  }`}
+                  value={unit}
+                  onChange={(e) => setUnit(e.target.value)}
+                  disabled={!complex || unitsLoading}
+                >
+                  {unitOptions.map((o) => (
+                    <option key={o.value || o.label} value={o.value}>
+                      {o.label}
+                    </option>
+                  ))}
+                </select>
               </div>
             </div>
+          </div>
 
-            <div className={styles.card}>
-              <div className={styles.cardTitle}>Job Description *</div>
-              <textarea
-                className={styles.textarea}
-                rows={4}
-                value={jobDescription}
-                onChange={(e) => setJobDescription(e.target.value)}
-                placeholder="Describe the work performed..."
-              />
+          {/* ✅ Photos */}
+          <div className={styles.card}>
+            <div className={styles.cardTitle}>Job Photos</div>
+
+            <div className={styles.grid}>
+              <div>
+                <label className={styles.label}>Before Photo</label>
+                <input
+                  className={styles.fileInput}
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  onChange={(e) => setBeforePhoto(e.target.files?.[0] ?? null)}
+                />
+                {beforePhoto && (
+                  <p className={styles.muted}>Selected: {beforePhoto.name}</p>
+                )}
+              </div>
+
+              <div>
+                <label className={styles.label}>After Photo</label>
+                <input
+                  className={styles.fileInput}
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  onChange={(e) => setAfterPhoto(e.target.files?.[0] ?? null)}
+                />
+                {afterPhoto && (
+                  <p className={styles.muted}>Selected: {afterPhoto.name}</p>
+                )}
+              </div>
             </div>
+          </div>
 
-            <div className={styles.card}>
-              <div className={styles.cardTitle}>Additional Notes</div>
-              <textarea
-                className={styles.textarea}
-                rows={4}
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                placeholder="Add any additional details..."
-              />
-            </div>
+          <div className={styles.card}>
+            <div className={styles.cardTitle}>Job Description *</div>
+            <textarea
+              className={styles.textarea}
+              rows={4}
+              value={jobDescription}
+              onChange={(e) => setJobDescription(e.target.value)}
+              placeholder="Describe the work performed..."
+            />
+          </div>
 
-            {msg && (
-              <p
-                className={
-                  msg.toLowerCase().includes("fail")
-                    ? styles.messageErr
-                    : styles.messageOk
-                }
-              >
-                {msg}
-              </p>
-            )}
+          <div className={styles.card}>
+            <div className={styles.cardTitle}>Additional Notes</div>
+            <textarea
+              className={styles.textarea}
+              rows={4}
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder="Add any additional details..."
+            />
+          </div>
 
-            <button
-              className={`${styles.submitBtn} ${
-                saving ? styles.submitBtnDisabled : ""
-              }`}
-              disabled={saving}
-              type="submit"
+          {msg && (
+            <p
+              className={
+                msg.toLowerCase().includes("fail")
+                  ? styles.messageErr
+                  : styles.messageOk
+              }
             >
-              {saving ? "Submitting..." : "Submit Job"}
-            </button>
+              {msg}
+            </p>
+          )}
 
-            <button
-              type="button"
-              className={styles.cancelBtn}
-              onClick={() => setShowSubmit(false)}
-            >
-              Cancel
-            </button>
-          </form>
-        </div>
-      ) : (
-        <div className={styles.emptyBox} />
-      )}
+          <button
+            className={`${styles.submitBtn} ${
+              saving ? styles.submitBtnDisabled : ""
+            }`}
+            disabled={saving}
+            type="submit"
+          >
+            {saving ? "Submitting..." : "Submit Job"}
+          </button>
+        </form>
+      </div>
     </main>
   );
 }
