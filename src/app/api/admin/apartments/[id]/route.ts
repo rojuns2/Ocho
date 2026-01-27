@@ -1,10 +1,7 @@
 import { NextResponse } from "next/server";
 import { supabaseServer } from "@/lib/supabase/server";
 
-export async function DELETE(
-  _req: Request,
-  { params }: { params: { id: string } }
-) {
+export async function DELETE(req: Request) {
   const supabase = await supabaseServer();
 
   // must be logged in
@@ -24,9 +21,16 @@ export async function DELETE(
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  const id = params.id;
+  // get id from URL: /api/admin/apartments/:id
+  const id = req.url.split("/").pop();
+  if (!id) {
+    return NextResponse.json({ error: "Missing apartment id" }, { status: 400 });
+  }
 
-  const { error } = await supabase.from("apartment_complexes").delete().eq("id", id);
+  const { error } = await supabase
+    .from("apartment_complexes")
+    .delete()
+    .eq("id", id);
 
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 400 });
