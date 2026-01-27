@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import styles from "./day.module.css";
 
@@ -24,53 +24,136 @@ function isToday(dateStr: string) {
   );
 }
 
+type ComplexRow = { id: string; name: string };
+type UnitRow = { id: string; unit_number: string | number };
+
 type Option = { value: string; label: string };
-
-const COMPLEXES: Option[] = [
-  { value: "", label: "Select apartment complex" },
-  { value: "harrison-point", label: "Harrison Point Apartments" },
-  { value: "wylde-eagle-creek", label: "The Wylde Apartments at Eagle Creek" },
-  { value: "m-club", label: "M Club Apartments" },
-  { value: "country-lake-townhomes", label: "Country Lake Townhomes" },
-  { value: "country-lake-estates", label: "Country Lake Estates" },
-];
-
-const UNITS_BY_COMPLEX: Record<string, Option[]> = {
-  "harrison-point": [
-    { value: "101", label: "101" },
-    { value: "102", label: "102" },
-    { value: "103", label: "103" },
-  ],
-  "wylde-eagle-creek": [
-    { value: "A1", label: "A1" },
-    { value: "A2", label: "A2" },
-    { value: "B1", label: "B1" },
-  ],
-  "m-club": [
-    { value: "201", label: "201" },
-    { value: "202", label: "202" },
-  ],
-  "country-lake-townhomes": [
-    { value: "T1", label: "T1" },
-    { value: "T2", label: "T2" },
-  ],
-  "country-lake-estates": [
-    { value: "E1", label: "E1" },
-    { value: "E2", label: "E2" },
-  ],
-};
 
 export default function DayView({ date }: { date: string }) {
   const router = useRouter();
   const today = useMemo(() => isToday(date), [date]);
 
   const [showSubmit, setShowSubmit] = useState(false);
+
+  // Complex dropdown
+  const [complexOptions, setComplexOptions] = useState<Option[]>([
+    { value: "", label: "Loading apartment complexes..." },
+  ]);
+  const [complexLoading, setComplexLoading] = useState(true);
+  const [complexErr, setComplexErr] = useState<string | null>(null);
+
+  // Unit dropdown
+  const [unitOptions, setUnitOptions] = useState<Option[]>([
+    { value: "", label: "Select apartment complex first" },
+  ]);
+  const [unitsLoading, setUnitsLoading] = useState(false);
+  const [unitsErr, setUnitsErr] = useState<string | null>(null);
+
+  // Form state
   const [complex, setComplex] = useState("");
   const [unit, setUnit] = useState("");
   const [jobDescription, setJobDescription] = useState("");
   const [notes, setNotes] = useState("");
+
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+
+  // Load apartment complexes from DB
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadComplexes() {
+      setComplexLoading(true);
+      setComplexErr(null);
+
+      try {
+        const res = await fetch("/api/apartment-complexes/list", { method: "GET" });
+        const contentType = res.headers.get("content-type") || "";
+        const payload = contentType.includes("application/json")
+          ? await res.json()
+          : { error: await res.text() };
+
+        if (!res.ok) throw new Error(payload?.error ?? "Failed to load complexes.");
+
+        const rows: ComplexRow[] = payload?.complexes ?? [];
+        const opts: Option[] = [
+          { value: "", label: "Select apartment complex" },
+          ...rows.map((c) => ({ value: c.id, label: c.name })),
+        ];
+
+        if (!cancelled) setComplexOptions(opts);
+      } catch (e: any) {
+        if (!cancelled) {
+          setComplexErr(e?.message ?? "Failed to load complexes.");
+          setComplexOptions([{ value: "", label: "Select apartment complex" }]);
+        }
+      } finally {
+        if (!cancelled) setComplexLoading(false);
+      }
+    }
+
+    loadComplexes();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Load units when complex changes
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadUnits(complexId: string) {
+      setUnitsLoading(true);
+      setUnitsErr(null);
+
+      try {
+        const res = await fetch(
+          `/api/apartment-units/list?complex_id=${encodeURIComponent(complexId)}`,
+          { method: "GET" }
+        );
+
+        const contentType = res.headers.get("content-type") || "";
+        const payload = contentType.includes("application/json")
+          ? await res.json()
+          : { error: await res.text() };
+
+        if (!res.ok) throw new Error(payload?.error ?? "Failed to load units.");
+
+        const rows: UnitRow[] = payload?.units ?? [];
+        const opts: Option[] = [
+          { value: "", label: "Select unit" },
+          ...rows.map((u) => ({
+            value: u.id,
+            label: String(u.unit_number),
+          })),
+        ];
+
+        if (!cancelled) setUnitOptions(opts);
+      } catch (e: any) {
+        if (!cancelled) {
+          setUnitsErr(e?.message ?? "Failed to load units.");
+          setUnitOptions([{ value: "", label: "Select unit" }]);
+        }
+      } finally {
+        if (!cancelled) setUnitsLoading(false);
+      }
+    }
+
+    // reset units when complex changes
+    setUnit("");
+    setUnitsErr(null);
+
+    if (!complex) {
+      setUnitOptions([{ value: "", label: "Select apartment complex first" }]);
+      return;
+    }
+
+    loadUnits(complex);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [complex]);
 
   const submitJob = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -81,8 +164,9 @@ export default function DayView({ date }: { date: string }) {
     if (!jobDescription.trim()) return setMsg("Job Description is required.");
 
     setSaving(true);
-    await new Promise((r) => setTimeout(r, 600));
+    await new Promise((r) => setTimeout(r, 500));
     setSaving(false);
+
     setShowSubmit(false);
     setComplex("");
     setUnit("");
@@ -107,7 +191,10 @@ export default function DayView({ date }: { date: string }) {
       <div className={styles.primaryActionWrap}>
         <button
           className={styles.primaryBtn}
-          onClick={() => setShowSubmit((v) => !v)}
+          onClick={() => {
+            setMsg(null);
+            setShowSubmit((v) => !v);
+          }}
         >
           Submit Job
         </button>
@@ -116,13 +203,14 @@ export default function DayView({ date }: { date: string }) {
       {showSubmit ? (
         <div className={styles.formWrap}>
           <h2 className={styles.formTitle}>Submit Completed Job</h2>
-          <p className={styles.formSubtitle}>
-            Document your work with details.
-          </p>
+          <p className={styles.formSubtitle}>Document your work with details.</p>
 
           <form onSubmit={submitJob}>
             <div className={styles.card}>
               <div className={styles.cardTitle}>Job Location</div>
+
+              {complexErr && <p className={styles.messageErr}>{complexErr}</p>}
+              {unitsErr && <p className={styles.messageErr}>{unitsErr}</p>}
 
               <div className={styles.grid}>
                 <div>
@@ -130,13 +218,11 @@ export default function DayView({ date }: { date: string }) {
                   <select
                     className={styles.select}
                     value={complex}
-                    onChange={(e) => {
-                      setComplex(e.target.value);
-                      setUnit("");
-                    }}
+                    onChange={(e) => setComplex(e.target.value)}
+                    disabled={complexLoading}
                   >
-                    {COMPLEXES.map((o) => (
-                      <option key={o.value} value={o.value}>
+                    {complexOptions.map((o) => (
+                      <option key={o.value || o.label} value={o.value}>
                         {o.label}
                       </option>
                     ))}
@@ -150,16 +236,11 @@ export default function DayView({ date }: { date: string }) {
                       !complex ? styles.selectDisabled : ""
                     }`}
                     value={unit}
-                    disabled={!complex}
                     onChange={(e) => setUnit(e.target.value)}
+                    disabled={!complex || unitsLoading}
                   >
-                    <option value="">
-                      {complex
-                        ? "Select unit"
-                        : "Select apartment complex first"}
-                    </option>
-                    {(UNITS_BY_COMPLEX[complex] ?? []).map((o) => (
-                      <option key={o.value} value={o.value}>
+                    {unitOptions.map((o) => (
+                      <option key={o.value || o.label} value={o.value}>
                         {o.label}
                       </option>
                     ))}
