@@ -25,22 +25,36 @@ export default async function DashboardPage() {
     <main className={styles.container}>
       <h1 className={styles.title}>The Workshop Remodeling</h1>
       <p className={styles.welcome}>Welcome, {fullName}</p>
-      
+
       <div className={styles.logout}>
         <LogoutButton />
       </div>
 
+      {/* ✅ Visible to ALL users */}
+      <div className={styles.actions}>
+        <Link href="/dashboard/schedule" className={styles.button}>
+          My Schedule
+        </Link>
+
+        {isManager && (
+          <Link href="/dashboard/assign-schedule" className={styles.button}>
+            Assign Schedule
+          </Link>
+        )}
+      </div>
+
+      {/* ✅ Manager-only admin actions */}
       {isManager && (
         <div className={styles.actions}>
           <Link href="/dashboard/users" className={styles.button}>
             Add New Employee
           </Link>
+
           <Link href="/dashboard/apartments" className={styles.button}>
-             Apartments
-           </Link>
+            Apartments
+          </Link>
         </div>
       )}
-   
     </main>
   );
 }
