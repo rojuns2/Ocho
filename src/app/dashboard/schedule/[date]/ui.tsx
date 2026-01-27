@@ -162,31 +162,50 @@ export default function DayView({ date }: { date: string }) {
   };
 
   const submitJob = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setMsg(null);
+  e.preventDefault();
+  setMsg(null);
 
-    if (!complex) return setMsg("Please select an apartment complex.");
-    if (!unit) return setMsg("Please select a unit.");
-    if (!jobDescription.trim()) return setMsg("Job Description is required.");
+  if (!complex) return setMsg("Please select an apartment complex.");
+  if (!unit) return setMsg("Please select a unit.");
+  if (!jobDescription.trim()) return setMsg("Job Description is required.");
 
-    // If you want to require photos now, uncomment:
-    // if (!beforePhoto) return setMsg("Before photo is required.");
-    // if (!afterPhoto) return setMsg("After photo is required.");
+  setSaving(true);
 
-    setSaving(true);
+  try {
+    const fd = new FormData();
+    fd.append("work_date", date); // date is already YYYY-MM-DD in your route
+    fd.append("complex_id", complex);
+    fd.append("unit_id", unit);
+    fd.append("job_description", jobDescription);
+    fd.append("notes", notes);
 
-    try {
-      // Placeholder - we will save to DB + upload photos next
-      await new Promise((r) => setTimeout(r, 500));
+    if (beforePhoto) fd.append("before_photo", beforePhoto);
+    if (afterPhoto) fd.append("after_photo", afterPhoto);
 
-      setMsg("Job submitted (not saved yet).");
-      resetForm();
-    } catch (e: any) {
-      setMsg(e?.message ?? "Failed to submit job.");
-    } finally {
+    const res = await fetch("/api/jobs/create", {
+      method: "POST",
+      body: fd,
+    });
+
+    const contentType = res.headers.get("content-type") || "";
+    const payload = contentType.includes("application/json")
+      ? await res.json()
+      : { error: await res.text() };
+
+    if (!res.ok) {
+      setMsg(payload?.error ?? "Failed to submit job.");
       setSaving(false);
+      return;
     }
-  };
+
+    setMsg("Job submitted successfully!");
+    resetForm();
+  } catch (e: any) {
+    setMsg(e?.message ?? "Failed to submit job.");
+  } finally {
+    setSaving(false);
+  }
+};
 
   return (
     <main className={styles.page}>
