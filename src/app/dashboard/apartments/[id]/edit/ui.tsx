@@ -13,6 +13,7 @@ export default function EditApartmentClient({ id }: { id: string }) {
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
+  // Load apartment
   useEffect(() => {
     if (!id || id === "undefined") {
       setErr("Missing apartment id in route.");
@@ -25,20 +26,24 @@ export default function EditApartmentClient({ id }: { id: string }) {
       setErr(null);
 
       try {
-        const res = await fetch(`/api/admin/apartments/${id}`, { method: "GET" });
+        const res = await fetch(`/api/admin/apartments/${id}`, {
+          method: "GET",
+        });
 
         const contentType = res.headers.get("content-type") || "";
         if (!contentType.includes("application/json")) {
           const text = await res.text();
           throw new Error(
-            `API did not return JSON. Status ${res.status}. Got: ${text.slice(0, 80)}...`
+            `API did not return JSON. Status ${res.status}. Got: ${text.slice(
+              0,
+              80
+            )}...`
           );
         }
 
         const data = await res.json();
         if (!res.ok) {
           setErr(data?.error ?? "Failed to load apartment.");
-          setLoading(false);
           return;
         }
 
@@ -53,38 +58,37 @@ export default function EditApartmentClient({ id }: { id: string }) {
     run();
   }, [id]);
 
+  // Save changes
   const onSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
     setErr(null);
 
-  try {
-    const res = await fetch(`/api/admin/apartments/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name }),
-    });
+    try {
+      const res = await fetch(`/api/admin/apartments/${id}`, {
+        method: "PUT", // ✅ FIX: API supports PUT (not PATCH)
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: name.trim() }),
+      });
 
-    const contentType = res.headers.get("content-type") || "";
-    const payload = contentType.includes("application/json")
-      ? await res.json()
-      : { error: await res.text() };
+      const contentType = res.headers.get("content-type") || "";
+      const payload = contentType.includes("application/json")
+        ? await res.json()
+        : { error: await res.text() };
 
-    if (!res.ok) {
-      setErr(payload?.error ?? "Failed to update apartment.");
+      if (!res.ok) {
+        setErr(payload?.error ?? "Failed to update apartment.");
+        return;
+      }
+
+      // Success → back to list
+      router.push("/dashboard/apartments?refresh=1");
+    } catch (e: any) {
+      setErr(e?.message ?? "Request failed.");
+    } finally {
       setSaving(false);
-      return;
     }
-
-    // ✅ only redirect after success
-    router.push("/dashboard/apartments?refresh=1");
-  } catch (e: any) {
-    setErr(e?.message ?? "Request failed.");
-  } finally {
-    setSaving(false);
-  }
-};
-
+  };
 
   return (
     <main className={styles.container}>
@@ -103,6 +107,7 @@ export default function EditApartmentClient({ id }: { id: string }) {
       ) : (
         <form className={styles.form} onSubmit={onSave}>
           <label className={styles.label}>Apartment Name</label>
+
           <input
             className={styles.input}
             value={name}
@@ -112,7 +117,11 @@ export default function EditApartmentClient({ id }: { id: string }) {
 
           {err && <p className={styles.error}>{err}</p>}
 
-          <button className={styles.primaryBtn} disabled={saving} type="submit">
+          <button
+            className={styles.primaryBtn}
+            type="submit"
+            disabled={saving}
+          >
             {saving ? "Saving..." : "Save Changes"}
           </button>
         </form>
