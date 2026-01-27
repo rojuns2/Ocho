@@ -1,9 +1,10 @@
 import DayView from "./ui";
 
-export default function Page({
+export default async function Page({
   params,
 }: {
   params: Promise<{ date: string }>;
 }) {
-  return <DayView date={(await params).date} />;
+  const { date } = await params;
+  return <DayView date={date} />;
 }
