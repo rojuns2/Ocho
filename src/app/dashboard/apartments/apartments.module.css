@@ -1,0 +1,79 @@
+.container {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 48px 24px;
+  text-align: center;
+}
+
+.title {
+  font-size: 34px;
+  font-weight: 600;
+  margin-bottom: 18px;
+}
+
+.actions {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+
+.primaryBtn {
+  display: inline-block;
+  background-color: #000;
+  color: #fff;
+  padding: 12px 18px;
+  border-radius: 6px;
+  text-decoration: none;
+  border: none;
+  cursor: pointer;
+}
+
+.primaryBtn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.secondaryBtn {
+  display: inline-block;
+  background: transparent;
+  color: #000;
+  padding: 12px 18px;
+  border-radius: 6px;
+  text-decoration: none;
+  border: 1px solid #000;
+  cursor: pointer;
+}
+
+.error {
+  color: red;
+  margin-top: 10px;
+}
+
+.tableWrap {
+  margin-top: 18px;
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  margin: 0 auto;
+}
+
+.table th,
+.table td {
+  border: 1px solid #e5e7eb;
+  padding: 12px;
+}
+
+.table thead th {
+  background: #f9fafb;
+}
+
+.empty {
+  text-align: center;
+  color: #666;
+}

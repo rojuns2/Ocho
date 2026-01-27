@@ -35,6 +35,9 @@ export default async function DashboardPage() {
           <Link href="/dashboard/users" className={styles.button}>
             Add New Employee
           </Link>
+          <Link href="/dashboard/apartments" className={styles.button}>
+             Apartments
+           </Link>
         </div>
       )}
    
