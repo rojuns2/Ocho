@@ -2,27 +2,67 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import styles from "./edit.module.css";
 
-export default function EditApartmentClient({
-  id,
-  initialName,
-}: {
-  id: string;
-  initialName: string;
-}) {
+export default function EditApartmentClient({ id }: { id: string }) {
   const router = useRouter();
-  const [name, setName] = useState(initialName);
-  const [loading, setLoading] = useState(false);
+
+  const [name, setName] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const [msg, setMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!id || id === "undefined") {
+      setErr("Missing apartment id in route.");
+      setLoading(false);
+      return;
+    }
+
+    const run = async () => {
+      setLoading(true);
+      setErr(null);
+
+      try {
+        const res = await fetch(`/api/admin/apartments/${id}`, { method: "GET" });
+
+        const contentType = res.headers.get("content-type") || "";
+        if (!contentType.includes("application/json")) {
+          const text = await res.text();
+          throw new Error(
+            `API did not return JSON. Status ${res.status}. Got: ${text.slice(0, 80)}...`
+          );
+        }
+
+        const data = await res.json();
+        if (!res.ok) {
+          setErr(data?.error ?? "Failed to load apartment.");
+          setLoading(false);
+          return;
+        }
+
+        setName(data?.apartment?.name ?? "");
+      } catch (e: any) {
+        setErr(e?.message ?? "Request failed.");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    run();
+  }, [id]);
 
   const onSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    setLoading(true);
+    setSaving(true);
     setErr(null);
-    setMsg(null);
+
+    if (!id || id === "undefined") {
+      setErr("Missing apartment id in route.");
+      setSaving(false);
+      return;
+    }
 
     try {
       const res = await fetch(`/api/admin/apartments/${id}`, {
@@ -31,20 +71,26 @@ export default function EditApartmentClient({
         body: JSON.stringify({ name }),
       });
 
+      const contentType = res.headers.get("content-type") || "";
+      if (!contentType.includes("application/json")) {
+        const text = await res.text();
+        throw new Error(
+          `API did not return JSON. Status ${res.status}. Got: ${text.slice(0, 80)}...`
+        );
+      }
+
       const data = await res.json();
       if (!res.ok) {
         setErr(data?.error ?? "Failed to update apartment.");
-        setLoading(false);
+        setSaving(false);
         return;
       }
 
-      setMsg("Saved.");
-      // go back to list after a short moment
       router.push("/dashboard/apartments");
     } catch (e: any) {
       setErr(e?.message ?? "Request failed.");
     } finally {
-      setLoading(false);
+      setSaving(false);
     }
   };
 
@@ -58,22 +104,27 @@ export default function EditApartmentClient({
         </Link>
       </div>
 
-      <form className={styles.form} onSubmit={onSave}>
-        <label className={styles.label}>Apartment Name</label>
-        <input
-          className={styles.input}
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          required
-        />
+      {loading ? (
+        <p>Loading...</p>
+      ) : err ? (
+        <p className={styles.error}>{err}</p>
+      ) : (
+        <form className={styles.form} onSubmit={onSave}>
+          <label className={styles.label}>Apartment Name</label>
+          <input
+            className={styles.input}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            required
+          />
 
-        {err && <p className={styles.error}>{err}</p>}
-        {msg && <p className={styles.success}>{msg}</p>}
+          {err && <p className={styles.error}>{err}</p>}
 
-        <button className={styles.primaryBtn} disabled={loading} type="submit">
-          {loading ? "Saving..." : "Save Changes"}
-        </button>
-      </form>
+          <button className={styles.primaryBtn} disabled={saving} type="submit">
+            {saving ? "Saving..." : "Save Changes"}
+          </button>
+        </form>
+      )}
     </main>
   );
 }
