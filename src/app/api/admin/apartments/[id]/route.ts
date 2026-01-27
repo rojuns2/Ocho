@@ -1,13 +1,14 @@
 import { NextResponse } from "next/server";
 import { supabaseServer } from "@/lib/supabase/server";
 
-export async function DELETE(req: Request) {
-  const supabase = await supabaseServer();
-
+async function requireManager(supabase: any) {
   // must be logged in
   const { data: authData, error: authErr } = await supabase.auth.getUser();
   if (authErr || !authData.user) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return {
+      ok: false as const,
+      res: NextResponse.json({ error: "Unauthorized" }, { status: 401 }),
+    };
   }
 
   // must be manager
@@ -18,23 +19,84 @@ export async function DELETE(req: Request) {
     .single();
 
   if (meErr || me?.role !== "manager") {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    return {
+      ok: false as const,
+      res: NextResponse.json({ error: "Forbidden" }, { status: 403 }),
+    };
   }
 
-  // get id from URL: /api/admin/apartments/:id
-  const id = req.url.split("/").pop();
-  if (!id) {
-    return NextResponse.json({ error: "Missing apartment id" }, { status: 400 });
+  return { ok: true as const };
+}
+
+function getIdFromUrl(req: Request) {
+  const parts = new URL(req.url).pathname.split("/");
+  return parts[parts.length - 1]; // last segment is :id
+}
+
+// ✅ GET apartment (used by edit page)
+export async function GET(req: Request) {
+  const supabase = await supabaseServer();
+
+  const guard = await requireManager(supabase);
+  if (!guard.ok) return guard.res;
+
+  const id = getIdFromUrl(req);
+  if (!id) return NextResponse.json({ error: "Missing apartment id" }, { status: 400 });
+
+  const { data, error } = await supabase
+    .from("apartment_complexes")
+    .select("id, name, created_at")
+    .eq("id", id)
+    .single();
+
+  if (error || !data) {
+    return NextResponse.json(
+      { error: error?.message ?? "Apartment not found" },
+      { status: 404 }
+    );
   }
+
+  return NextResponse.json({ apartment: data });
+}
+
+// ✅ PATCH apartment (rename)
+export async function PATCH(req: Request) {
+  const supabase = await supabaseServer();
+
+  const guard = await requireManager(supabase);
+  if (!guard.ok) return guard.res;
+
+  const id = getIdFromUrl(req);
+  if (!id) return NextResponse.json({ error: "Missing apartment id" }, { status: 400 });
+
+  const body = await req.json();
+  const name = String(body?.name ?? "").trim();
+
+  if (!name) return NextResponse.json({ error: "name is required" }, { status: 400 });
 
   const { error } = await supabase
     .from("apartment_complexes")
-    .delete()
+    .update({ name })
     .eq("id", id);
 
-  if (error) {
-    return NextResponse.json({ error: error.message }, { status: 400 });
-  }
+  if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+
+  return NextResponse.json({ ok: true });
+}
+
+// ✅ DELETE apartment
+export async function DELETE(req: Request) {
+  const supabase = await supabaseServer();
+
+  const guard = await requireManager(supabase);
+  if (!guard.ok) return guard.res;
+
+  const id = getIdFromUrl(req);
+  if (!id) return NextResponse.json({ error: "Missing apartment id" }, { status: 400 });
+
+  const { error } = await supabase.from("apartment_complexes").delete().eq("id", id);
+
+  if (error) return NextResponse.json({ error: error.message }, { status: 400 });
 
   return NextResponse.json({ ok: true });
 }
