@@ -74,32 +74,52 @@ export async function PUT(
 ) {
   const supabase = await supabaseServer();
 
-  const guard = await requireManager(supabase);
-  if (!guard.ok) return guard.res;
+  // manager check (keep your existing requireManager if you have it)
+  const { data: authData, error: authErr } = await supabase.auth.getUser();
+  if (authErr || !authData.user) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
 
-  const id = await getIdFromParams(params);
-  if (!id || id === "undefined") {
+  const { data: me, error: meErr } = await supabase
+    .from("profiles")
+    .select("role")
+    .eq("id", authData.user.id)
+    .single();
+
+  if (meErr || me?.role !== "manager") {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
+  const { id } = await params;
+  const aptId = String(id ?? "").trim();
+  if (!aptId || aptId === "undefined") {
     return NextResponse.json({ error: "Missing apartment id" }, { status: 400 });
   }
 
   const body = await req.json().catch(() => ({}));
-  const name = body?.name != null ? String(body.name).trim() : undefined;
+  const name = String(body?.name ?? "").trim();
+  if (!name) {
+    return NextResponse.json({ error: "Name is required." }, { status: 400 });
+  }
 
-  const update: Record<string, any> = {};
-  if (typeof name === "string" && name.length > 0) update.name = name;
-
-  if (Object.keys(update).length === 0) {
+  if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
     return NextResponse.json(
-      { error: "No valid fields to update" },
-      { status: 400 }
+      { error: "Missing SUPABASE_SERVICE_ROLE_KEY on the server." },
+      { status: 500 }
     );
   }
 
-  const { data, error } = await supabase
+  // ✅ Service role (bypasses RLS)
+  const admin = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY!
+  );
+
+  const { data, error } = await admin
     .from("apartment_complexes")
-    .update(update)
-    .eq("id", id)
-    .select("*")
+    .update({ name })
+    .eq("id", aptId)
+    .select("id, name, created_at")
     .single();
 
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
