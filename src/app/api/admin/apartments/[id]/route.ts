@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { createClient } from "@supabase/supabase-js";
 import { supabaseServer } from "@/lib/supabase/server";
 
 type Role = "manager" | "employee";
@@ -32,8 +33,7 @@ async function requireManager(supabase: any) {
 
 async function getIdFromParams(params: Promise<{ id: string }>) {
   const p = await params;
-  const id = String(p?.id ?? "").trim();
-  return id;
+  return String(p?.id ?? "").trim();
 }
 
 /**
@@ -89,7 +89,10 @@ export async function PUT(
   if (typeof name === "string" && name.length > 0) update.name = name;
 
   if (Object.keys(update).length === 0) {
-    return NextResponse.json({ error: "No valid fields to update" }, { status: 400 });
+    return NextResponse.json(
+      { error: "No valid fields to update" },
+      { status: 400 }
+    );
   }
 
   const { data, error } = await supabase
@@ -107,7 +110,8 @@ export async function PUT(
 
 /**
  * DELETE /api/admin/apartments/:id
- * ✅ .select("id") makes Supabase return deleted rows so we can detect "deleted 0".
+ * ✅ Uses service-role client so RLS cannot block the deletion.
+ * ✅ Still checks caller is a logged-in manager first.
  */
 export async function DELETE(
   _req: Request,
@@ -123,11 +127,24 @@ export async function DELETE(
     return NextResponse.json({ error: "Missing apartment id" }, { status: 400 });
   }
 
-  const { data, error } = await supabase
+  if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    return NextResponse.json(
+      { error: "Missing SUPABASE_SERVICE_ROLE_KEY on the server." },
+      { status: 500 }
+    );
+  }
+
+  // ✅ Service role client (bypasses RLS)
+  const admin = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY!
+  );
+
+  const { data, error } = await admin
     .from("apartment_complexes")
     .delete()
     .eq("id", id)
-    .select("id"); // ✅ critical
+    .select("id"); // critical: lets us detect "deleted 0 rows"
 
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
 
