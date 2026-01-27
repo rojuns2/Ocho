@@ -3,11 +3,14 @@ import { supabaseServer } from "@/lib/supabase/server";
 
 type Role = "manager" | "employee";
 
-async function requireManager(supabase: Awaited<ReturnType<typeof supabaseServer>>) {
+async function requireManager(supabase: any) {
   // must be logged in
   const { data: authData, error: authErr } = await supabase.auth.getUser();
   if (authErr || !authData.user) {
-    return { ok: false as const, res: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) };
+    return {
+      ok: false as const,
+      res: NextResponse.json({ error: "Unauthorized" }, { status: 401 }),
+    };
   }
 
   // must be manager
@@ -18,22 +21,34 @@ async function requireManager(supabase: Awaited<ReturnType<typeof supabaseServer
     .single();
 
   if (meErr || (me?.role as Role) !== "manager") {
-    return { ok: false as const, res: NextResponse.json({ error: "Forbidden" }, { status: 403 }) };
+    return {
+      ok: false as const,
+      res: NextResponse.json({ error: "Forbidden" }, { status: 403 }),
+    };
   }
 
   return { ok: true as const, userId: authData.user.id };
 }
 
+async function getIdFromParams(params: Promise<{ id: string }>) {
+  const p = await params;
+  const id = String(p?.id ?? "").trim();
+  return id;
+}
+
 /**
  * GET /api/admin/apartments/:id
  */
-export async function GET(_req: Request, { params }: { params: { id: string } }) {
+export async function GET(
+  _req: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
   const supabase = await supabaseServer();
 
   const guard = await requireManager(supabase);
   if (!guard.ok) return guard.res;
 
-  const id = String(params?.id ?? "").trim();
+  const id = await getIdFromParams(params);
   if (!id || id === "undefined") {
     return NextResponse.json({ error: "Missing apartment id" }, { status: 400 });
   }
@@ -52,15 +67,17 @@ export async function GET(_req: Request, { params }: { params: { id: string } })
 
 /**
  * PUT /api/admin/apartments/:id
- * Body: { name?: string, ...any other editable fields }
  */
-export async function PUT(req: Request, { params }: { params: { id: string } }) {
+export async function PUT(
+  req: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
   const supabase = await supabaseServer();
 
   const guard = await requireManager(supabase);
   if (!guard.ok) return guard.res;
 
-  const id = String(params?.id ?? "").trim();
+  const id = await getIdFromParams(params);
   if (!id || id === "undefined") {
     return NextResponse.json({ error: "Missing apartment id" }, { status: 400 });
   }
@@ -68,9 +85,8 @@ export async function PUT(req: Request, { params }: { params: { id: string } }) 
   const body = await req.json().catch(() => ({}));
   const name = body?.name != null ? String(body.name).trim() : undefined;
 
-  // Update only fields you want to allow
   const update: Record<string, any> = {};
-  if (typeof name === "string") update.name = name;
+  if (typeof name === "string" && name.length > 0) update.name = name;
 
   if (Object.keys(update).length === 0) {
     return NextResponse.json({ error: "No valid fields to update" }, { status: 400 });
@@ -91,16 +107,18 @@ export async function PUT(req: Request, { params }: { params: { id: string } }) 
 
 /**
  * DELETE /api/admin/apartments/:id
- * IMPORTANT: .select("id") forces Supabase to return deleted rows.
- * If 0 rows deleted -> data will be [] and we return 404 (instead of pretending success).
+ * ✅ .select("id") makes Supabase return deleted rows so we can detect "deleted 0".
  */
-export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
+export async function DELETE(
+  _req: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
   const supabase = await supabaseServer();
 
   const guard = await requireManager(supabase);
   if (!guard.ok) return guard.res;
 
-  const id = String(params?.id ?? "").trim();
+  const id = await getIdFromParams(params);
   if (!id || id === "undefined") {
     return NextResponse.json({ error: "Missing apartment id" }, { status: 400 });
   }
@@ -109,7 +127,7 @@ export async function DELETE(_req: Request, { params }: { params: { id: string }
     .from("apartment_complexes")
     .delete()
     .eq("id", id)
-    .select("id"); // ✅ CRITICAL: lets us detect "deleted 0 rows"
+    .select("id"); // ✅ critical
 
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
 
