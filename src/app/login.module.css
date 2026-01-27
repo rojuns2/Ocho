@@ -131,3 +131,57 @@
   font-size: 12px;
   color: #6b7280;
 }
+/* =========================
+   Mobile (phones)
+   ========================= */
+@media (max-width: 640px) {
+  .page {
+    padding: 16px;
+  }
+
+  .stack {
+    gap: 14px;
+  }
+
+  .appHeader {
+    font-size: 24px;
+  }
+
+  .card {
+    padding: 20px;
+  }
+
+  .title {
+    font-size: 22px;
+  }
+
+  .subtitle {
+    font-size: 13px;
+  }
+
+  .button {
+    padding: 12px;
+    font-size: 14px;
+  }
+}
+
+/* =========================
+   Desktop (larger screens)
+   ========================= */
+@media (min-width: 1024px) {
+  .stack {
+    gap: 22px;
+  }
+
+  .appHeader {
+    font-size: 36px;
+  }
+
+  .card {
+    padding: 32px;
+  }
+
+  .title {
+    font-size: 30px;
+  }
+}
