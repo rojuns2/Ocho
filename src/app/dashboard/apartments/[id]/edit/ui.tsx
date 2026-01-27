@@ -58,41 +58,33 @@ export default function EditApartmentClient({ id }: { id: string }) {
     setSaving(true);
     setErr(null);
 
-    if (!id || id === "undefined") {
-      setErr("Missing apartment id in route.");
+  try {
+    const res = await fetch(`/api/admin/apartments/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name }),
+    });
+
+    const contentType = res.headers.get("content-type") || "";
+    const payload = contentType.includes("application/json")
+      ? await res.json()
+      : { error: await res.text() };
+
+    if (!res.ok) {
+      setErr(payload?.error ?? "Failed to update apartment.");
       setSaving(false);
       return;
     }
 
-    try {
-      const res = await fetch(`/api/admin/apartments/${id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name }),
-      });
+    // ✅ only redirect after success
+    router.push("/dashboard/apartments?refresh=1");
+  } catch (e: any) {
+    setErr(e?.message ?? "Request failed.");
+  } finally {
+    setSaving(false);
+  }
+};
 
-      const contentType = res.headers.get("content-type") || "";
-      if (!contentType.includes("application/json")) {
-        const text = await res.text();
-        throw new Error(
-          `API did not return JSON. Status ${res.status}. Got: ${text.slice(0, 80)}...`
-        );
-      }
-
-      const data = await res.json();
-      if (!res.ok) {
-        setErr(data?.error ?? "Failed to update apartment.");
-        setSaving(false);
-        return;
-      }
-
-      router.push("/dashboard/apartments");
-    } catch (e: any) {
-      setErr(e?.message ?? "Request failed.");
-    } finally {
-      setSaving(false);
-    }
-  };
 
   return (
     <main className={styles.container}>

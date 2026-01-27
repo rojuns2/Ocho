@@ -2,7 +2,6 @@ import { NextResponse } from "next/server";
 import { supabaseServer } from "@/lib/supabase/server";
 
 async function requireManager(supabase: any) {
-  // must be logged in
   const { data: authData, error: authErr } = await supabase.auth.getUser();
   if (authErr || !authData.user) {
     return {
@@ -11,7 +10,6 @@ async function requireManager(supabase: any) {
     };
   }
 
-  // must be manager
   const { data: me, error: meErr } = await supabase
     .from("profiles")
     .select("role")
@@ -29,11 +27,11 @@ async function requireManager(supabase: any) {
 }
 
 function getIdFromUrl(req: Request) {
-  const parts = new URL(req.url).pathname.split("/");
-  return parts[parts.length - 1]; // last segment is :id
+  const path = new URL(req.url).pathname.replace(/\/$/, "");
+  const parts = path.split("/");
+  return parts[parts.length - 1];
 }
 
-// ✅ GET apartment (used by edit page)
 export async function GET(req: Request) {
   const supabase = await supabaseServer();
 
@@ -59,7 +57,6 @@ export async function GET(req: Request) {
   return NextResponse.json({ apartment: data });
 }
 
-// ✅ PATCH apartment (rename)
 export async function PATCH(req: Request) {
   const supabase = await supabaseServer();
 
@@ -74,17 +71,19 @@ export async function PATCH(req: Request) {
 
   if (!name) return NextResponse.json({ error: "name is required" }, { status: 400 });
 
-  const { error } = await supabase
+  // ✅ return updated row so we KNOW it saved
+  const { data, error } = await supabase
     .from("apartment_complexes")
     .update({ name })
-    .eq("id", id);
+    .eq("id", id)
+    .select("id, name, created_at")
+    .single();
 
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
 
-  return NextResponse.json({ ok: true });
+  return NextResponse.json({ ok: true, apartment: data });
 }
 
-// ✅ DELETE apartment
 export async function DELETE(req: Request) {
   const supabase = await supabaseServer();
 
