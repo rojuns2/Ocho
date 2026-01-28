@@ -147,3 +147,8 @@
 .clickRow:hover .nameLink {
   color: #1d4ed8; /* blue-700 */
 }
+
+.clickRow:hover {
+  background: #f9fafb;
+}
+

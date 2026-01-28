@@ -139,7 +139,10 @@ export default function EmployeesClient({
                   }
                 }}
               >
-                <td>{fullName(e)}</td>
+
+                <td>
+                  <span className={styles.nameLink}>{fullName(e)}</span>
+                </td>
                 <td>{e.email ?? "—"}</td>
                 <td>{e.phone ?? "—"}</td>
                 <td>
