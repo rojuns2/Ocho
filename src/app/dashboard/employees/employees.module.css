@@ -1,15 +1,11 @@
 .container {
-  max-width: 900px;
+  max-width: 1000px;
   margin: 40px auto;
   padding: 16px;
 }
 
 .topRow {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 20px;
+  margin-bottom: 14px;
 }
 
 .title {
@@ -19,41 +15,77 @@
 }
 
 .subTitle {
-  margin-top: 6px;
+  margin: 6px 0 18px;
   color: #6b7280;
 }
 
 .secondaryBtn {
+  display: inline-block;
   padding: 10px 14px;
   border-radius: 10px;
   border: 1px solid #e5e7eb;
   background: white;
+  text-decoration: none;
   color: black;
   font-weight: 700;
-  text-decoration: none;
 }
 
-.primaryBtn {
-  padding: 10px 16px;
-  border-radius: 10px;
-  border: 1px solid #111827;
-  background: #111827;
-  color: white;
+.error {
+  color: #b91c1c;
+  margin: 10px 0 14px;
+}
+
+.tableWrap {
+  overflow-x: auto;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  background: white;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 780px;
+}
+
+.table th,
+.table td {
+  text-align: left;
+  padding: 12px 14px;
+  border-bottom: 1px solid #e5e7eb;
+  vertical-align: middle;
+}
+
+.table thead th {
+  background: #f9fafb;
   font-weight: 800;
-  text-decoration: none;
+}
+
+.empty {
+  text-align: center;
+  color: #6b7280;
+  padding: 18px;
+}
+
+.statusActive,
+.statusInactive {
+  display: inline-block;
+  padding: 6px 10px;
+  border-radius: 999px;
+  font-weight: 800;
+  font-size: 12px;
+  border: 1px solid #e5e7eb;
+}
+
+.statusActive {
+  background: #ecfdf5;
+}
+
+.statusInactive {
+  background: #fef2f2;
 }
 
 @media (max-width: 640px) {
-  .topRow {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .primaryBtn,
-  .secondaryBtn {
-    text-align: center;
-  }
-
   .title {
     font-size: 30px;
   }
