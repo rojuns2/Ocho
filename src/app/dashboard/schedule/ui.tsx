@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
@@ -15,8 +15,6 @@ function dateKey(d: Date) {
 }
 
 export default function MyScheduleCalendar() {
-  const router = useRouter();
-
   // Capture "today" once per render and compare using a string key (most reliable)
   const today = useMemo(() => new Date(), []);
   const todayKey = useMemo(() => dateKey(today), [today]);
@@ -123,7 +121,6 @@ export default function MyScheduleCalendar() {
           Today
         </button>
 
-        {/* Debug helper (remove later). This will confirm what the app thinks "today" is. */}
         <span style={{ marginLeft: "auto", color: "#6b7280", fontSize: 12 }}>
           Today: {todayKey}
         </span>
@@ -140,11 +137,11 @@ export default function MyScheduleCalendar() {
           const isToday = cell.key === todayKey;
 
           return (
-            <button
+            <Link
               key={cell.key}
-              type="button"
-              onClick={() => router.push(`/dashboard/schedule/${cell.key}`)}
+              href={`/dashboard/schedule/${cell.key}`}
               style={{
+                display: "block",
                 height: 80,
                 borderRadius: 10,
                 border: isToday ? "2px solid #3b82f6" : "1px solid #e5e7eb",
@@ -157,11 +154,13 @@ export default function MyScheduleCalendar() {
                 textAlign: "left",
                 padding: 8,
                 cursor: "pointer",
+                color: "inherit",
+                textDecoration: "none",
               }}
               title={cell.key}
             >
               <strong>{cell.dayNum}</strong>
-            </button>
+            </Link>
           );
         })}
       </div>
