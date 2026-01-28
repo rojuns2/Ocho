@@ -1,16 +1,16 @@
 import { supabaseServer } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import ManagerDayView from "./manager-day-view";
-import DayView from "./DayView"; // keep your employee view if you want
+import EmployeeDayView from "./employee-day-view";
 
 export const dynamic = "force-dynamic";
 
 export default async function ScheduleDayPage({
   params,
 }: {
-  params: Promise<{ date: string }>;
+  params: { date: string };
 }) {
-  const { date } = await params;
+  const { date } = params;
 
   const supabase = await supabaseServer();
   const { data: auth } = await supabase.auth.getUser();
@@ -22,11 +22,9 @@ export default async function ScheduleDayPage({
     .eq("id", auth.user.id)
     .single();
 
-  // Managers see TODO list
   if (me?.role === "manager") {
     return <ManagerDayView date={date} />;
   }
 
-  // Employees keep existing page (job submission)
-  return <DayView date={date} />;
+  return <EmployeeDayView date={date} />;
 }

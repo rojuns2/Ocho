@@ -6,212 +6,52 @@
 
 .backBtn {
   margin-bottom: 16px;
-  padding: 8px 12px;
-  border-radius: 8px;
-  border: 1px solid #ccc;
-  background: #fff;
-  cursor: pointer;
 }
 
 .h1 {
-  margin: 0 0 6px 0;
-  font-size: 34px;
-  font-weight: 900;
+  font-size: 28px;
+  margin-bottom: 4px;
 }
 
 .subline {
-  margin: 0;
-  color: #374151;
-}
-
-.badgeToday {
-  margin-left: 8px;
-  padding: 2px 8px;
-  font-size: 12px;
-  border-radius: 999px;
-  background: #3b82f6;
-  color: #fff;
-  font-weight: 800;
-}
-
-.primaryActionWrap {
-  margin-top: 14px;
-  margin-bottom: 18px;
-}
-
-.primaryBtn {
-  width: 100%;
-  max-width: 520px;
-  padding: 12px 14px;
-  border-radius: 10px;
-  border: none;
-  background: #3b82f6;
-  color: #fff;
-  font-weight: 800;
-  cursor: pointer;
-}
-
-.formWrap {
-  max-width: 520px;
-}
-
-.formTitle {
-  margin: 0 0 12px 0;
-  font-size: 24px;
-  font-weight: 900;
-}
-
-.formSubtitle {
-  margin-top: 0;
   color: #6b7280;
+  margin-bottom: 24px;
 }
 
 .card {
   border: 1px solid #e5e7eb;
   border-radius: 12px;
-  padding: 14px;
-  background: #fff;
-  margin-bottom: 12px;
+  padding: 16px;
+  margin-bottom: 16px;
 }
 
 .cardTitle {
-  font-weight: 900;
-  margin-bottom: 10px;
+  font-weight: 600;
+  margin-bottom: 12px;
 }
 
-.grid {
-  display: grid;
-  gap: 12px;
+.todoList {
+  list-style: none;
+  padding: 0;
+  margin: 0;
 }
 
-.label {
-  font-size: 12px;
-  font-weight: 800;
-}
-
-.select {
-  width: 100%;
-  margin-top: 6px;
-  padding: 10px;
-  border-radius: 10px;
-  border: 1px solid #e5e7eb;
-  background: #fff;
-}
-
-.selectDisabled {
-  background: #f3f4f6;
-  cursor: not-allowed;
-}
-
-.row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.muted {
-  font-size: 12px;
-  color: #6b7280;
-}
-
-.btnRow {
+.todoItem {
   display: flex;
   gap: 10px;
-  margin-top: 8px;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid #f1f5f9;
 }
 
-.photoBtn {
-  flex: 1;
-  padding: 10px 12px;
+.todoItem:last-child {
+  border-bottom: none;
+}
+
+.cardMuted {
+  background: #f9fafb;
   border-radius: 10px;
-  border: 1px solid #e5e7eb;
-  background: #f3f4f6;
-  cursor: not-allowed;
-}
-
-.reqHint {
-  margin-top: 6px;
-  font-size: 12px;
-  color: #dc2626;
-}
-
-.textarea {
-  width: 100%;
-  resize: vertical;
   padding: 12px;
-  border-radius: 10px;
-  border: 1px solid #e5e7eb;
+  color: #6b7280;
+  font-size: 14px;
 }
-
-.messageOk {
-  margin: 10px 0 0;
-  color: #16a34a;
-  font-weight: 800;
-}
-
-.messageErr {
-  margin: 10px 0 0;
-  color: #dc2626;
-  font-weight: 800;
-}
-
-.submitBtn {
-  width: 100%;
-  padding: 12px 14px;
-  border-radius: 10px;
-  border: none;
-  background: #3b82f6;
-  color: #fff;
-  font-weight: 900;
-  cursor: pointer;
-  margin-top: 12px;
-}
-
-.submitBtnDisabled {
-  opacity: 0.85;
-}
-
-.cancelBtn {
-  width: 100%;
-  padding: 10px 14px;
-  border-radius: 10px;
-  border: 1px solid #e5e7eb;
-  background: #fff;
-  cursor: pointer;
-  margin-top: 10px;
-}
-
-.emptyBox {
-  margin-top: 16px;
-  padding: 20px;
-  border: 1px solid #e5e7eb;
-  border-radius: 12px;
-  min-height: 200px;
-  background: #fff;
-}
-
-.fileInput {
-  width: 100%;
-  margin-top: 6px;
-  padding: 10px;
-  border-radius: 10px;
-  border: 1px solid #e5e7eb;
-  background: #fff;
-}
-
-/* Mobile */
-@media (max-width: 640px) {
-  .h1 {
-    font-size: 28px;
-  }
-
-  .primaryBtn {
-    max-width: 100%;
-  }
-
-  .formWrap {
-    max-width: 100%;
-  }
-}
-
-
