@@ -1,0 +1,36 @@
+.container {
+  max-width: 900px;
+  margin: 40px auto;
+  padding: 16px;
+}
+
+.secondaryBtn {
+  display: inline-block;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid #e5e7eb;
+  background: white;
+  text-decoration: none;
+  color: black;
+  font-weight: 700;
+  margin-bottom: 16px;
+}
+
+.title {
+  font-size: 38px;
+  font-weight: 900;
+  margin: 0;
+}
+
+.subTitle {
+  margin: 6px 0 18px;
+  color: #6b7280;
+}
+
+.card {
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  background: white;
+  min-height: 220px;
+  padding: 16px;
+}

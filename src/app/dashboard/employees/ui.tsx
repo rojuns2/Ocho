@@ -126,12 +126,24 @@ export default function EmployeesClient({
           </thead>
           <tbody>
             {sorted.map((e) => (
-              <tr key={e.id}>
+              <tr
+                key={e.id}
+                className={styles.clickRow}
+                role="link"
+                tabIndex={0}
+                onClick={() => window.location.assign(`/dashboard/employees/${e.id}`)}
+                onKeyDown={(ev) => {
+                  if (ev.key === "Enter" || ev.key === " ") {
+                    ev.preventDefault();
+                    window.location.assign(`/dashboard/employees/${e.id}`);
+                  }
+                }}
+              >
                 <td>{fullName(e)}</td>
                 <td>{e.email ?? "—"}</td>
                 <td>{e.phone ?? "—"}</td>
                 <td>
-                  <div className={styles.statusCell}>
+                  <div className={styles.statusCell} onClick={(ev) => ev.stopPropagation()}>
                     <span className={e.is_active ? styles.statusActive : styles.statusInactive}>
                       {e.is_active ? "Active" : "Inactive"}
                     </span>
@@ -142,15 +154,12 @@ export default function EmployeesClient({
                       onClick={() => toggleActive(e.id, !e.is_active)}
                       disabled={savingId === e.id}
                     >
-                      {savingId === e.id
-                        ? "Saving..."
-                        : e.is_active
-                        ? "Deactivate"
-                        : "Activate"}
+                      {savingId === e.id ? "Saving..." : e.is_active ? "Deactivate" : "Activate"}
                     </button>
                   </div>
                 </td>
               </tr>
+
             ))}
 
             {sorted.length === 0 && (
