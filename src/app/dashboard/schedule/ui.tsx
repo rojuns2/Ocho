@@ -59,30 +59,38 @@ export default function MyScheduleCalendar({
           const isToday = cell.key === todayKey;
 
           return (
-            <div
-              key={cell.key}
-              role="button"
-              tabIndex={0}
-              onClick={() => {
-                console.log("NAVIGATING TO:", `${baseHref}/${cell.key}`);
-                router.push(`${baseHref}/${cell.key}`);
-              }}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  router.push(`${baseHref}/${cell.key}`);
-                }
-              }}
-              style={{
-                height: 80,
-                padding: 8,
-                borderRadius: 8,
-                border: isToday ? "2px solid #2563eb" : "1px solid #e5e7eb",
-                background: cell.inMonth ? "#fff" : "#f3f4f6",
-                cursor: "pointer",
-              }}
-            >
-              <strong>{cell.dayNum}</strong>
-            </div>
+          <div
+            key={cell.key}
+            role="button"
+            tabIndex={0}
+            onPointerDownCapture={(e) => {
+              // capture-phase: runs even if parents stop bubble clicks
+              e.preventDefault();
+              e.stopPropagation();
+
+              const url = `${baseHref}/${cell.key}`;
+              console.log("CAPTURE NAV:", url);
+
+              // using location guarantees navigation even if Next router gets interfered with
+              window.location.href = url;
+            }}
+            style={{
+              position: "relative",
+              zIndex: 50,              // stay above overlays
+              pointerEvents: "auto",   // ensure it can receive clicks
+              height: 80,
+              padding: 8,
+              borderRadius: 8,
+              border: isToday ? "2px solid #2563eb" : "1px solid #e5e7eb",
+              background: cell.inMonth ? "#fff" : "#f3f4f6",
+              cursor: "pointer",
+              userSelect: "none",
+            }}
+            title={cell.key}
+          >
+            <strong>{cell.dayNum}</strong>
+          </div>
+
           );
         })}
       </div>
