@@ -204,3 +204,10 @@
     font-size: 28px;
   }
 }
+
+.errorRow {
+  padding: 10px 18px;
+  color: #b91c1c;
+  font-weight: 700;
+  border-top: 1px solid #f1f5f9;
+}
