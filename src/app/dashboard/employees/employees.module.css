@@ -30,6 +30,27 @@
   font-weight: 700;
 }
 
+.toolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin: 10px 0 14px;
+}
+
+.primaryBtn {
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid #111827;
+  background: #111827;
+  color: white;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.primaryBtn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
 .error {
   color: #b91c1c;
   margin: 10px 0 14px;
@@ -45,7 +66,7 @@
 .table {
   width: 100%;
   border-collapse: collapse;
-  min-width: 780px;
+  min-width: 820px;
 }
 
 .table th,
@@ -67,6 +88,12 @@
   padding: 18px;
 }
 
+.statusCell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
 .statusActive,
 .statusInactive {
   display: inline-block;
@@ -85,8 +112,30 @@
   background: #fef2f2;
 }
 
+.toggleBtn {
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid #e5e7eb;
+  background: white;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.toggleBtn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
 @media (max-width: 640px) {
   .title {
     font-size: 30px;
+  }
+
+  .toolbar {
+    justify-content: stretch;
+  }
+
+  .primaryBtn {
+    width: 100%;
   }
 }
