@@ -30,28 +30,22 @@ export default async function DashboardPage() {
         <LogoutButton />
       </div>
 
-      {/* ✅ Visible to ALL users */}
+      {/* Visible to ALL users */}
       <div className={styles.actions}>
         <Link href="/dashboard/schedule" className={styles.button}>
           My Schedule
         </Link>
-
-        {isManager && (
-          <Link href="/dashboard/assign-schedule" className={styles.button}>
-            Assign Schedule
-          </Link>
-        )}
       </div>
 
-      {/* ✅ Manager-only admin actions */}
+      {/* Manager-only actions */}
       {isManager && (
         <div className={styles.actions}>
           <Link href="/dashboard/jobs" className={styles.button}>
             Jobs
           </Link>
 
-          <Link href="/dashboard/users" className={styles.button}>
-            Add New Employee
+          <Link href="/dashboard/employees" className={styles.button}>
+            Employees
           </Link>
 
           <Link href="/dashboard/apartments" className={styles.button}>
