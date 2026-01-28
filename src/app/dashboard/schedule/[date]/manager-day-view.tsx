@@ -2,144 +2,110 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import styles from "./day.module.css";
+import styles from "./manager-day.module.css";
 
-type Todo = {
+type TodoItem = {
   id: string;
-  text: string;
-  note: string;
+  title: string;
+  subtitle: string;
   done: boolean;
-  createdAt: number;
 };
+
+function formatToday() {
+  const now = new Date();
+  return now.toLocaleDateString(undefined, {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+  });
+}
 
 export default function ManagerDayView({ date }: { date: string }) {
   const router = useRouter();
-  const prettyDate = useMemo(() => {
-    const d = new Date(date + "T00:00:00");
-    return d.toLocaleDateString(undefined, {
-      weekday: "long",
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-    });
-  }, [date]);
 
-  const [newText, setNewText] = useState("");
-  const [todos, setTodos] = useState<Todo[]>([]);
+  // show "Today's date" like you asked (not the selected date)
+  const todayText = useMemo(() => formatToday(), []);
 
-  const addTodo = () => {
-    const text = newText.trim();
-    if (!text) return;
-
-    const t: Todo = {
-      id: crypto.randomUUID(),
-      text,
-      note: "",
+  // starter sample items (you can replace later with DB)
+  const [items, setItems] = useState<TodoItem[]>([
+    {
+      id: "1",
+      title: "Palm Gardens — Apt 1A",
+      subtitle: "Assign to Marcelo • 8:00 AM",
       done: false,
-      createdAt: Date.now(),
-    };
-
-    setTodos((prev) => [t, ...prev]);
-    setNewText("");
-  };
+    },
+    {
+      id: "2",
+      title: "Sunset Apartments — Apt 102",
+      subtitle: "Check materials • 10:30 AM",
+      done: false,
+    },
+    {
+      id: "3",
+      title: "Oak View Complex — Apt A",
+      subtitle: "Approve submission • 1:00 PM",
+      done: false,
+    },
+  ]);
 
   const toggle = (id: string) => {
-    setTodos((prev) => prev.map((t) => (t.id === id ? { ...t, done: !t.done } : t)));
-  };
-
-  const setNote = (id: string, note: string) => {
-    setTodos((prev) => prev.map((t) => (t.id === id ? { ...t, note } : t)));
-  };
-
-  const remove = (id: string) => {
-    setTodos((prev) => prev.filter((t) => t.id !== id));
-  };
-
-  const clearCompleted = () => {
-    setTodos((prev) => prev.filter((t) => !t.done));
+    setItems((prev) =>
+      prev.map((x) => (x.id === id ? { ...x, done: !x.done } : x))
+    );
   };
 
   return (
-    <main className={styles.container}>
+    <main className={styles.page}>
       <button className={styles.backBtn} onClick={() => router.back()}>
         ← Back
       </button>
 
-      <h1 className={styles.title}>To-Do List</h1>
-      <div className={styles.dateRow}>
-        <span className={styles.dateText}>{prettyDate}</span>
-        <span className={styles.badge}>Manager</span>
-      </div>
-
-      <div className={styles.addCard}>
-        <label className={styles.label}>Add a task</label>
-        <div className={styles.addRow}>
-          <input
-            className={styles.input}
-            value={newText}
-            onChange={(e) => setNewText(e.target.value)}
-            placeholder="Example: Assign jobs to Marcelo and Rene"
-            onKeyDown={(e) => {
-              if (e.key === "Enter") addTodo();
-            }}
-          />
-          <button className={styles.primaryBtn} type="button" onClick={addTodo}>
-            Add
-          </button>
+      <div className={styles.headerRow}>
+        <div>
+          <h1 className={styles.title}>To-Do List</h1>
+          <p className={styles.subtitle}>Today • {todayText}</p>
         </div>
 
-        <div className={styles.toolsRow}>
-          <button className={styles.secondaryBtn} type="button" onClick={clearCompleted}>
-            Clear completed
-          </button>
+        {/* optional: keep the selected schedule day visible (small) */}
+        <div className={styles.badge}>
+          Schedule day: <span className={styles.badgeStrong}>{date}</span>
         </div>
       </div>
 
-      <div className={styles.listCard}>
-        <h2 className={styles.sectionTitle}>Tasks</h2>
+      <section className={styles.card}>
+        <div className={styles.cardHead}>
+          <h2 className={styles.cardTitle}>To-Do List</h2>
+        </div>
 
-        {todos.length === 0 ? (
-          <p className={styles.empty}>No tasks yet.</p>
-        ) : (
-          <ul className={styles.list}>
-            {todos
-              .slice()
-              .sort((a, b) => Number(a.done) - Number(b.done) || b.createdAt - a.createdAt)
-              .map((t) => (
-                <li key={t.id} className={styles.item}>
-                  <div className={styles.itemTop}>
-                    <button
-                      type="button"
-                      className={t.done ? styles.checkDone : styles.check}
-                      onClick={() => toggle(t.id)}
-                      aria-label="Toggle complete"
-                    />
-                    <div className={styles.itemTextWrap}>
-                      <div className={t.done ? styles.itemTextDone : styles.itemText}>
-                        {t.text}
-                      </div>
+        <ul className={styles.list}>
+          {items.map((item) => (
+            <li key={item.id} className={styles.row}>
+              <button
+                type="button"
+                className={item.done ? styles.dotDone : styles.dot}
+                onClick={() => toggle(item.id)}
+                aria-label="Toggle complete"
+              />
 
-                      <input
-                        className={styles.note}
-                        value={t.note}
-                        onChange={(e) => setNote(t.id, e.target.value)}
-                        placeholder="Optional note (materials, address, etc.)"
-                      />
-                    </div>
+              <div className={styles.textBlock}>
+                <div className={item.done ? styles.rowTitleDone : styles.rowTitle}>
+                  {item.title}
+                </div>
+                <div className={styles.rowMeta}>{item.subtitle}</div>
+              </div>
 
-                    <button
-                      type="button"
-                      className={styles.dangerBtn}
-                      onClick={() => remove(t.id)}
-                    >
-                      Delete
-                    </button>
-                  </div>
-                </li>
-              ))}
-          </ul>
-        )}
-      </div>
+              <button
+                type="button"
+                className={item.done ? styles.actionDone : styles.action}
+                onClick={() => toggle(item.id)}
+              >
+                {item.done ? "Done" : "Mark done"}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
     </main>
   );
 }
