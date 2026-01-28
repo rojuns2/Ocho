@@ -1,5 +1,5 @@
 .page {
-  max-width: 900px;
+  max-width: 980px;
   margin: 40px auto;
   padding: 16px;
 }
@@ -87,19 +87,28 @@
 }
 
 .dot,
-.dotDone {
+.dotDone,
+.dotGhost {
   width: 38px;
   height: 38px;
   border-radius: 999px;
   border: 1px solid #e5e7eb;
   background: #f9fafb;
-  cursor: pointer;
   flex: 0 0 auto;
+}
+
+.dot {
+  cursor: pointer;
 }
 
 .dotDone {
   background: #111827;
   border-color: #111827;
+  cursor: pointer;
+}
+
+.dotGhost {
+  background: #ffffff;
 }
 
 .textBlock {
@@ -132,20 +141,57 @@
   font-weight: 600;
 }
 
-.action,
-.actionDone {
+.titleInput {
+  width: 100%;
+  border: 0;
+  outline: none;
+  font-weight: 900;
+  font-size: 15px;
+  padding: 2px 0 6px;
+}
+
+.metaRow {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.select {
   border: 1px solid #e5e7eb;
   background: #ffffff;
+  border-radius: 10px;
   padding: 10px 12px;
+  font-weight: 700;
+}
+
+.action,
+.actionDone,
+.actionPrimary {
+  border: 1px solid #e5e7eb;
+  background: #ffffff;
+  padding: 10px 14px;
   border-radius: 999px;
-  font-weight: 800;
+  font-weight: 900;
   cursor: pointer;
   flex: 0 0 auto;
+}
+
+.actionPrimary {
+  border-color: #111827;
+  background: #111827;
+  color: #ffffff;
 }
 
 .actionDone {
   background: #f9fafb;
   color: #6b7280;
+}
+
+.emptyRow {
+  padding: 14px 18px;
+  color: #6b7280;
+  font-weight: 600;
+  font-size: 14px;
 }
 
 @media (max-width: 640px) {
@@ -156,10 +202,5 @@
 
   .title {
     font-size: 28px;
-  }
-
-  .action,
-  .actionDone {
-    display: none;
   }
 }

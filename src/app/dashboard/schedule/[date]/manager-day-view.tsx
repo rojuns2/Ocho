@@ -4,10 +4,13 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import styles from "./manager-day.module.css";
 
+type TodoType = "Assign" | "Call" | "Inspect" | "Approve" | "Other";
+
 type TodoItem = {
   id: string;
   title: string;
-  subtitle: string;
+  type: TodoType;
+  time: string; // "08:00 AM"
   done: boolean;
 };
 
@@ -21,35 +24,63 @@ function formatToday() {
   });
 }
 
+const TYPE_OPTIONS: TodoType[] = ["Assign", "Call", "Inspect", "Approve", "Other"];
+
+const TIME_OPTIONS: string[] = [
+  "7:00 AM",
+  "7:30 AM",
+  "8:00 AM",
+  "8:30 AM",
+  "9:00 AM",
+  "9:30 AM",
+  "10:00 AM",
+  "10:30 AM",
+  "11:00 AM",
+  "11:30 AM",
+  "12:00 PM",
+  "12:30 PM",
+  "1:00 PM",
+  "1:30 PM",
+  "2:00 PM",
+  "2:30 PM",
+  "3:00 PM",
+  "3:30 PM",
+  "4:00 PM",
+  "4:30 PM",
+  "5:00 PM",
+];
+
 export default function ManagerDayView({ date }: { date: string }) {
   const router = useRouter();
-
-  // show "Today's date" like you asked (not the selected date)
   const todayText = useMemo(() => formatToday(), []);
 
-  // starter sample items (you can replace later with DB)
-  const [items, setItems] = useState<TodoItem[]>([
-    {
-      id: "1",
-      title: "Palm Gardens — Apt 1A",
-      subtitle: "Assign to Marcelo • 8:00 AM",
-      done: false,
-    },
-    {
-      id: "2",
-      title: "Sunset Apartments — Apt 102",
-      subtitle: "Check materials • 10:30 AM",
-      done: false,
-    },
-    {
-      id: "3",
-      title: "Oak View Complex — Apt A",
-      subtitle: "Approve submission • 1:00 PM",
-      done: false,
-    },
-  ]);
+  // saved items (blank to start)
+  const [items, setItems] = useState<TodoItem[]>([]);
 
-  const toggle = (id: string) => {
+  // new item inputs (top row)
+  const [newTitle, setNewTitle] = useState("");
+  const [newType, setNewType] = useState<TodoType>("Assign");
+  const [newTime, setNewTime] = useState<string>("8:00 AM");
+
+  const addItem = () => {
+    const title = newTitle.trim();
+    if (!title) return;
+
+    const next: TodoItem = {
+      id: crypto.randomUUID(),
+      title,
+      type: newType,
+      time: newTime,
+      done: false,
+    };
+
+    setItems((prev) => [next, ...prev]);
+    setNewTitle("");
+    setNewType("Assign");
+    setNewTime("8:00 AM");
+  };
+
+  const toggleDone = (id: string) => {
     setItems((prev) =>
       prev.map((x) => (x.id === id ? { ...x, done: !x.done } : x))
     );
@@ -67,7 +98,6 @@ export default function ManagerDayView({ date }: { date: string }) {
           <p className={styles.subtitle}>Today • {todayText}</p>
         </div>
 
-        {/* optional: keep the selected schedule day visible (small) */}
         <div className={styles.badge}>
           Schedule day: <span className={styles.badgeStrong}>{date}</span>
         </div>
@@ -78,13 +108,60 @@ export default function ManagerDayView({ date }: { date: string }) {
           <h2 className={styles.cardTitle}>To-Do List</h2>
         </div>
 
+        {/* ADD ROW (blank, like your example) */}
+        <div className={styles.row}>
+          <div className={styles.dotGhost} />
+
+          <div className={styles.textBlock}>
+            <input
+              className={styles.titleInput}
+              value={newTitle}
+              onChange={(e) => setNewTitle(e.target.value)}
+              placeholder="Type what you have to do..."
+              onKeyDown={(e) => {
+                if (e.key === "Enter") addItem();
+              }}
+            />
+
+            <div className={styles.metaRow}>
+              <select
+                className={styles.select}
+                value={newType}
+                onChange={(e) => setNewType(e.target.value as TodoType)}
+              >
+                {TYPE_OPTIONS.map((t) => (
+                  <option key={t} value={t}>
+                    {t}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                className={styles.select}
+                value={newTime}
+                onChange={(e) => setNewTime(e.target.value)}
+              >
+                {TIME_OPTIONS.map((t) => (
+                  <option key={t} value={t}>
+                    {t}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <button className={styles.actionPrimary} type="button" onClick={addItem}>
+            Add
+          </button>
+        </div>
+
         <ul className={styles.list}>
           {items.map((item) => (
             <li key={item.id} className={styles.row}>
               <button
                 type="button"
                 className={item.done ? styles.dotDone : styles.dot}
-                onClick={() => toggle(item.id)}
+                onClick={() => toggleDone(item.id)}
                 aria-label="Toggle complete"
               />
 
@@ -92,19 +169,25 @@ export default function ManagerDayView({ date }: { date: string }) {
                 <div className={item.done ? styles.rowTitleDone : styles.rowTitle}>
                   {item.title}
                 </div>
-                <div className={styles.rowMeta}>{item.subtitle}</div>
+                <div className={styles.rowMeta}>
+                  {item.type} • {item.time}
+                </div>
               </div>
 
               <button
                 type="button"
                 className={item.done ? styles.actionDone : styles.action}
-                onClick={() => toggle(item.id)}
+                onClick={() => toggleDone(item.id)}
               >
-                {item.done ? "Done" : "Mark done"}
+                Done
               </button>
             </li>
           ))}
         </ul>
+
+        {items.length === 0 && (
+          <div className={styles.emptyRow}>No items yet. Add one above.</div>
+        )}
       </section>
     </main>
   );
