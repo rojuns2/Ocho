@@ -3,15 +3,18 @@ import { supabaseServer } from "@/lib/supabase/server";
 
 type Role = "manager" | "employee";
 
-export async function PATCH(
-  req: Request,
-  ctx: { params: { id: string } }
-) {
+type Ctx = {
+  params: {
+    id: string;
+  };
+};
+
+export async function PATCH(req: Request, { params }: Ctx) {
   const supabase = await supabaseServer();
 
   // must be logged in
-  const { data: auth, error: authErr } = await supabase.auth.getUser();
-  if (authErr || !auth.user) {
+  const { data: authData, error: authErr } = await supabase.auth.getUser();
+  if (authErr || !authData.user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
@@ -19,19 +22,18 @@ export async function PATCH(
   const { data: me, error: meErr } = await supabase
     .from("profiles")
     .select("role")
-    .eq("id", auth.user.id)
+    .eq("id", authData.user.id)
     .single();
 
   if (meErr || (me?.role as Role) !== "manager") {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  const id = ctx.params.id;
+  const id = params.id;
 
   const body = await req.json().catch(() => ({}));
   const is_active = Boolean(body?.is_active);
 
-  // update employee
   const { data, error } = await supabase
     .from("profiles")
     .update({ is_active })
