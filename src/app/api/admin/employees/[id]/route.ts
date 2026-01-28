@@ -4,9 +4,7 @@ import { supabaseServer } from "@/lib/supabase/server";
 type Role = "manager" | "employee";
 
 type Ctx = {
-  params: {
-    id: string;
-  };
+  params: Promise<{ id: string }>;
 };
 
 export async function PATCH(req: Request, { params }: Ctx) {
@@ -29,7 +27,7 @@ export async function PATCH(req: Request, { params }: Ctx) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  const id = params.id;
+  const { id } = await params;
 
   const body = await req.json().catch(() => ({}));
   const is_active = Boolean(body?.is_active);
