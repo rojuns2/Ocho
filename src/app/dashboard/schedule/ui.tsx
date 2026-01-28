@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
+import { useRouter } from "next/navigation";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
@@ -20,24 +20,20 @@ export default function MyScheduleCalendar({
   baseHref: string;
   title: string;
 }) {
+  const router = useRouter(); // ✅ THIS IS THE KEY FIX
+
   const today = useMemo(() => new Date(), []);
-  const todayKey = useMemo(() => dateKey(today), [today]);
+  const todayKey = dateKey(today);
 
   const [month, setMonth] = useState(() => {
     const now = new Date();
     return new Date(now.getFullYear(), now.getMonth(), 1);
   });
 
-  const monthLabel = useMemo(
-    () => month.toLocaleString(undefined, { month: "long", year: "numeric" }),
-    [month]
-  );
-
   const days = useMemo(() => {
     const year = month.getFullYear();
     const m = month.getMonth();
-    const firstOfMonth = new Date(year, m, 1);
-    const start = new Date(year, m, 1 - firstOfMonth.getDay());
+    const start = new Date(year, m, 1 - new Date(year, m, 1).getDay());
 
     return Array.from({ length: 42 }).map((_, i) => {
       const d = new Date(start);
@@ -54,37 +50,41 @@ export default function MyScheduleCalendar({
     <main style={{ maxWidth: 900, margin: "40px auto", padding: 16 }}>
       <h1>{title}</h1>
 
-      <div style={{ display: "flex", gap: 12, marginBottom: 16 }}>
-        <button onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() - 1, 1))}>←</button>
-        <strong>{monthLabel}</strong>
-        <button onClick={() => setMonth(new Date(month.getFullYear(), month.getMonth() + 1, 1))}>→</button>
-        <button onClick={() => setMonth(new Date(today.getFullYear(), today.getMonth(), 1))}>
-          Today
-        </button>
-      </div>
-
       <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 8 }}>
         {WEEKDAYS.map((d) => (
           <strong key={d}>{d}</strong>
         ))}
 
-        {days.map((cell) => (
-          <Link
-            key={cell.key}
-            href={`${baseHref}/${cell.key}`}
-            style={{
-              height: 80,
-              padding: 8,
-              borderRadius: 8,
-              border: cell.key === todayKey ? "2px solid #2563eb" : "1px solid #e5e7eb",
-              background: cell.inMonth ? "#fff" : "#f3f4f6",
-              textDecoration: "none",
-              color: "inherit",
-            }}
-          >
-            <strong>{cell.dayNum}</strong>
-          </Link>
-        ))}
+        {days.map((cell) => {
+          const isToday = cell.key === todayKey;
+
+          return (
+            <div
+              key={cell.key}
+              role="button"
+              tabIndex={0}
+              onClick={() => {
+                console.log("NAVIGATING TO:", `${baseHref}/${cell.key}`);
+                router.push(`${baseHref}/${cell.key}`);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  router.push(`${baseHref}/${cell.key}`);
+                }
+              }}
+              style={{
+                height: 80,
+                padding: 8,
+                borderRadius: 8,
+                border: isToday ? "2px solid #2563eb" : "1px solid #e5e7eb",
+                background: cell.inMonth ? "#fff" : "#f3f4f6",
+                cursor: "pointer",
+              }}
+            >
+              <strong>{cell.dayNum}</strong>
+            </div>
+          );
+        })}
       </div>
     </main>
   );
