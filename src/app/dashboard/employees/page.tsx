@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { requireManager } from "@/lib/auth/requireManager";
 import styles from "./employees.module.css";
+import EmployeesClient from "./ui";
+
+export const dynamic = "force-dynamic";
 
 type EmployeeRow = {
   id: string;
@@ -17,8 +20,7 @@ export default async function EmployeesPage() {
   const { data, error } = await supabase
     .from("profiles")
     .select("id, first_name, last_name, email, phone, is_active, role")
-    .eq("role", "employee")
-    .order("first_name", { ascending: true });
+    .eq("role", "employee");
 
   const employees = (data ?? []) as EmployeeRow[];
 
@@ -28,54 +30,18 @@ export default async function EmployeesPage() {
         <Link href="/dashboard" className={styles.secondaryBtn}>
           ← Back
         </Link>
+
+        <button className={styles.primaryBtn} form="__export_employees_form" type="submit">
+          Export to Excel
+        </button>
       </div>
 
       <h1 className={styles.title}>Employees</h1>
-      <p className={styles.subTitle}>View all employees (read-only)</p>
+      <p className={styles.subTitle}>Sorted A–Z. Toggle Active/Inactive.</p>
 
       {error && <p className={styles.error}>Failed to load employees: {error.message}</p>}
 
-      <div className={styles.tableWrap}>
-        <table className={styles.table}>
-          <thead>
-            <tr>
-              <th>Name</th>
-              <th>Email</th>
-              <th>Phone</th>
-              <th style={{ width: 140 }}>Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            {employees.map((e) => {
-              const name = `${e.first_name ?? ""} ${e.last_name ?? ""}`.trim() || "—";
-              return (
-                <tr key={e.id}>
-                  <td>{name}</td>
-                  <td>{e.email ?? "—"}</td>
-                  <td>{e.phone ?? "—"}</td>
-                  <td>
-                    <span
-                      className={
-                        e.is_active ? styles.statusActive : styles.statusInactive
-                      }
-                    >
-                      {e.is_active ? "Active" : "Inactive"}
-                    </span>
-                  </td>
-                </tr>
-              );
-            })}
-
-            {employees.length === 0 && (
-              <tr>
-                <td colSpan={4} className={styles.empty}>
-                  No employees found.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+      <EmployeesClient initialEmployees={employees} />
     </main>
   );
 }

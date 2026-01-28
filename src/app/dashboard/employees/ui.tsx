@@ -13,15 +13,12 @@ type EmployeeRow = {
 };
 
 function fullName(e: EmployeeRow) {
-  const name = `${e.first_name ?? ""} ${e.last_name ?? ""}`.trim();
-  return name || "—";
+  return `${e.first_name ?? ""} ${e.last_name ?? ""}`.trim() || "—";
 }
 
-function toCsvValue(v: string) {
-  // Escape quotes for CSV
+function csvEscape(v: string) {
   const s = v ?? "";
-  const escaped = s.replace(/"/g, '""');
-  return `"${escaped}"`;
+  return `"${s.replace(/"/g, '""')}"`;
 }
 
 export default function EmployeesClient({
@@ -33,62 +30,26 @@ export default function EmployeesClient({
   const [savingId, setSavingId] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
 
-  // ✅ A–Z sort by display name
+  // ✅ Sort A–Z by full name
   const sorted = useMemo(() => {
-    const copy = [...rows];
-    copy.sort((a, b) => fullName(a).localeCompare(fullName(b)));
-    return copy;
+    return [...rows].sort((a, b) => fullName(a).localeCompare(fullName(b)));
   }, [rows]);
-
-  const toggleActive = async (id: string, next: boolean) => {
-    setErr(null);
-    setSavingId(id);
-
-    // optimistic update
-    setRows((prev) => prev.map((r) => (r.id === id ? { ...r, is_active: next } : r)));
-
-    try {
-      const res = await fetch(`/api/admin/employees/${id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ is_active: next }),
-      });
-
-      const contentType = res.headers.get("content-type") || "";
-      const payload = contentType.includes("application/json")
-        ? await res.json()
-        : { error: await res.text() };
-
-      if (!res.ok) {
-        // revert if failed
-        setRows((prev) =>
-          prev.map((r) => (r.id === id ? { ...r, is_active: !next } : r))
-        );
-        setErr(payload?.error ?? "Failed to update employee.");
-        return;
-      }
-    } catch (e: any) {
-      setRows((prev) =>
-        prev.map((r) => (r.id === id ? { ...r, is_active: !next } : r))
-      );
-      setErr(e?.message ?? "Request failed.");
-    } finally {
-      setSavingId(null);
-    }
-  };
 
   const exportCsv = () => {
     const header = ["Name", "Email", "Phone", "Status"];
-    const lines = [header.map(toCsvValue).join(",")];
+    const lines = [header.map(csvEscape).join(",")];
 
     for (const e of sorted) {
-      const line = [
-        fullName(e),
-        e.email ?? "",
-        e.phone ?? "",
-        e.is_active ? "Active" : "Inactive",
-      ];
-      lines.push(line.map(toCsvValue).join(","));
+      lines.push(
+        [
+          fullName(e),
+          e.email ?? "",
+          e.phone ?? "",
+          e.is_active ? "Active" : "Inactive",
+        ]
+          .map(csvEscape)
+          .join(",")
+      );
     }
 
     const csv = lines.join("\n");
@@ -104,13 +65,52 @@ export default function EmployeesClient({
     URL.revokeObjectURL(url);
   };
 
+  const toggleActive = async (id: string, next: boolean) => {
+    setErr(null);
+    setSavingId(id);
+
+    // optimistic
+    setRows((prev) => prev.map((r) => (r.id === id ? { ...r, is_active: next } : r)));
+
+    try {
+      const res = await fetch(`/api/admin/employees/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ is_active: next }),
+      });
+
+      const ct = res.headers.get("content-type") || "";
+      const payload = ct.includes("application/json")
+        ? await res.json()
+        : { error: await res.text() };
+
+      if (!res.ok) {
+        // revert
+        setRows((prev) =>
+          prev.map((r) => (r.id === id ? { ...r, is_active: !next } : r))
+        );
+        setErr(payload?.error ?? "Failed to update employee.");
+      }
+    } catch (e: any) {
+      setRows((prev) =>
+        prev.map((r) => (r.id === id ? { ...r, is_active: !next } : r))
+      );
+      setErr(e?.message ?? "Request failed.");
+    } finally {
+      setSavingId(null);
+    }
+  };
+
   return (
     <>
-      <div className={styles.toolbar}>
-        <button type="button" className={styles.primaryBtn} onClick={exportCsv}>
-          Export to Excel
-        </button>
-      </div>
+      {/* Hidden export trigger so the page top button can submit it */}
+      <form
+        id="__export_employees_form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          exportCsv();
+        }}
+      />
 
       {err && <p className={styles.error}>{err}</p>}
 
@@ -121,7 +121,7 @@ export default function EmployeesClient({
               <th>Name</th>
               <th>Email</th>
               <th>Phone</th>
-              <th style={{ width: 220 }}>Status</th>
+              <th style={{ width: 260 }}>Status</th>
             </tr>
           </thead>
           <tbody>
@@ -132,9 +132,7 @@ export default function EmployeesClient({
                 <td>{e.phone ?? "—"}</td>
                 <td>
                   <div className={styles.statusCell}>
-                    <span
-                      className={e.is_active ? styles.statusActive : styles.statusInactive}
-                    >
+                    <span className={e.is_active ? styles.statusActive : styles.statusInactive}>
                       {e.is_active ? "Active" : "Inactive"}
                     </span>
 
@@ -143,7 +141,6 @@ export default function EmployeesClient({
                       className={styles.toggleBtn}
                       onClick={() => toggleActive(e.id, !e.is_active)}
                       disabled={savingId === e.id}
-                      title="Toggle Active/Inactive"
                     >
                       {savingId === e.id
                         ? "Saving..."
